@@ -1,0 +1,9 @@
+;Offset  ;PC      ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/layout/logical.asm
+
+.2000    0400     a9 01                    lda #$01          copia   lda #1                  ;@ a9 01 /2
+.2002    0402     60                       rts                       rts                     ;@ 60 /1
+>2003             00 04                                              .word copia             ;@ 00 04 /2
+
+;******  End of listing

@@ -1,0 +1,202 @@
+65TASS - FASE 4 (TEST AUTOMATICI DELL'ASSEMBLAGGIO)
+===================================================
+
+Rapporto del 2026-12-14. Base 65tass 1.60.3243+ dopo la Fase 3.
+
+SINTESI
+-------
+- Esteso test/run_tests.sh. Per ogni assemblaggio riuscito si confrontano
+  i byte con il .bin atteso, la dimensione e le collocazioni con il nuovo
+  .layout atteso. I controlli delle Fasi 0-3 restano attivi.
+- 53 binari con il relativo .layout, 11 sorgenti con errori attesi e
+  una verifica delle tabelle dei cicli contro 10 fonti. Totale 65 prove.
+  Altre 4 prove verificano il funzionamento del runner stesso.
+- Su Ubuntu in WSL, sia con GCC sia con Clang, 65 prove superate su 65
+  e 4 su 4. I file attesi preesistenti sono rimasti identici.
+- Il codice C dell'assemblatore e la sua riga di comando non cambiano.
+  L'eseguibile ricompilato con GCC coincide byte per byte con l'originale.
+- GitHub Actions configurata per Ubuntu e macOS. Resta da osservare
+  la prima esecuzione remota.
+
+
+1. COME SI USA
+--------------
+  Dalla radice del progetto, con Make, GCC o Clang, Bash, Python 3.7 o
+  successivo e una locale UTF-8 per i messaggi con caratteri accentati.
+
+    make -f makefileLinuxGCC test
+
+  Il nuovo obiettivo test compila 65tass ed esegue nell'ordine
+  bash test/run_tests.sh e python3 -I test/tools/test_runner.py.
+  Con l'assemblatore gia' compilato si possono provare singoli gruppi.
+
+    bash test/run_tests.sh layout/
+    bash test/run_tests.sh --keep layout/gap
+    bash test/run_tests.sh cpu/4510
+    bash test/run_tests.sh smap/m65816
+
+  --keep stampa il percorso della cartella temporanea. Al suo interno,
+  per esempio, layout/gap.bin contiene i byte, layout/gap.mem la mappa
+  di memoria di 65tass e layout/gap.layout il testo confrontato con
+  test/expected/layout/gap.layout.
+
+
+2. SCELTE E SORGENTI
+--------------------
+  Verificato in 64tass.c quanto trovato in Fase 0. CMD_ASSERT imposta
+  le maschere di bit della sezione e CMD_CHECK verifica requisiti e
+  conflitti. Per una condizione sul valore di un'etichetta o su una
+  dimensione si usano .cerror e .cwarn. Le prove dir/assert_check ed
+  err/check_requirements sono rimaste nella suite.
+
+  Il confronto del binario e' indispensabile ma con -b non rivela uno
+  spostamento uniforme degli indirizzi. Il runner richiede anche --map
+  prima di -o, dato che arguments.c associa la mappa al relativo output.
+  64tass.c chiama memorymapfile() prima di output_mem(). In questo modo
+  si controllano la disposizione dei blocchi e il risultato su disco
+  della stessa esecuzione.
+
+  test/tools/check_layout.py legge le righe prodotte da rangeprint() e
+  memblockprint() in memblocksobj.c. Verifica le lunghezze decimali ed
+  esadecimali e gli estremi inclusivi. Conserva ordine, tipo, indirizzi e
+  nome della sezione. Scarta versione, nome del file di uscita, spaziatura
+  e segni grafici dell'albero. Una riga sconosciuta o un'intestazione
+  mancante fa fallire il controllo.
+
+  La prima riga del .layout riporta la dimensione effettiva del .bin.
+  Viene anche verificata la regola di output_mem_raw() in mem.c. Con -b
+  si va dal primo all'ultimo byte di dati, compresi i vuoti intermedi.
+  Le riserve esterne e la memoria virtuale non allungano il file. I dati
+  di una sezione contano una volta sola. Senza dati la dimensione e' zero.
+
+  Se il .layout manca o differisce dall'atteso, il test fallisce anche
+  con un .bin identico. Quando i due file esistono, il runner mostra il
+  confronto riga per riga. Per i binari diversi cmp indica la posizione
+  della prima differenza o il file che termina prima.
+
+
+3. ESEMPI RIPRODUCIBILI
+-----------------------
+  I quattro esempi sono sorgenti eseguibili dalla suite in test/src/layout.
+  Le collocazioni attese sono state scritte a mano prima del confronto.
+
+  gap.asm, 6502
+
+          * = $1000
+          lda #$2a
+          * = $1008
+          .byte $ff
+
+    gap.bin       a9 2a 00 00 00 00 00 00 ff
+    gap.layout    size 9
+                  data $1000-$1001
+                  gap $1002-$1007
+                  data $1008-$1008
+
+  Spostando le due origini a $2000 e $2008, i nove byte sono gli stessi
+  ma i tre intervalli cambiano. La prova test_address esegue proprio
+  questa modifica in una copia, senza confrontare il listing.
+
+  sections.asm, 4510
+
+    size 12
+    data $2000-$2005 codice
+    section $2006-$200b dati
+    data $2006-$2007
+    gap $2008-$2009
+    data $200a-$200b
+
+  La sezione dati e' definita prima del codice e collocata dopo di esso
+  con .dsection. La macro coppia scrive 10 11 e 20 21 in esadecimale.
+  .fill 2 riserva i due byte intermedi. Il sorgente verifica anche
+  .cerror tabella != $2006, "posizione della tabella errata".
+
+  logical.asm, 6502
+
+    logical.layout    size 5
+                      data $2000-$2004
+    logical.map       0400 2000 2 1:5
+                      0402 2002 1 1:6
+                      2003 2003 2 1:8
+
+  .logical cambia l'indirizzo visto dalla CPU. Il .layout registra la
+  collocazione nell'output. La source map della Fase 3 (.map) conserva
+  entrambi gli indirizzi. .word copia emette 00 04.
+
+  empty.asm, 6502
+
+  Una riserva di 16 byte e un buffer di 256 byte in .virtual producono
+  un file presente di zero byte. Il .layout contiene solo "size 0".
+  Un file mancante sarebbe un errore.
+
+
+4. VERIFICA
+-----------
+  Prima dei cambiamenti, 61 prove superate su 61 in una copia dei
+  sorgenti. Dopo i cambiamenti, prove su tutte le 11 configurazioni CPU
+  e sui due formati di listing. Il caso smap/m65816 copre gli indirizzi
+  a 24 bit e un file di 65537 byte tra $18000 e $28000 inclusi.
+
+    Ambiente locale       Suite          Prove del runner
+    Ubuntu, GCC 15.2      65/65          4/4
+    Ubuntu, Clang 21.1    65/65          4/4
+
+  Eseguibile GCC, SHA-256 prima e dopo
+    387cac89199d988f9ed7ca0d2f5839de569c6532a6249c0a724f07f927a784b6
+
+  Controlli aggiuntivi eseguiti durante lo sviluppo
+  - Ricostruiti i 49 binari precedenti dai listing originali, distinguendo
+    tramite la source map la definizione di .struct dalla sua istanza.
+    Tutti i byte e gli indirizzi dei dati coincidono con .bin e .layout.
+  - Verificati a mano i byte dei quattro nuovi esempi. Con --asm e
+    l'eseguibile iniziale passano anche i quattro esempi.
+  - Provati binario troncato e allungato, estremo e lunghezza errati,
+    tipo sconosciuto, intestazione o dati mancanti nella mappa.
+    In tutti e sette i casi check_layout.py ha restituito 1.
+  - Provati --keep, --update in una copia, percorsi con spazi, avvio
+    da un'altra cartella e filtro senza risultati.
+  - Compilazione pulita con GCC e -Wall -Wextra senza avvisi. Anche
+    in questa configurazione sono passate tutte le prove.
+
+  Le quattro prove permanenti in test/tools/test_runner.py modificano
+  una copia di layout/gap. Rilevano un byte sbagliato a parita' di
+  lunghezza, una dimensione attesa errata e indirizzi spostati a parita'
+  di byte. L'ultima prova verifica che --update conservi il binario
+  di riferimento se la codifica contraddice l'annotazione ;@.
+
+
+5. CI E PORTABILITA'
+--------------------
+  .github/workflows/assembly-tests.yml usa GitHub Actions con sola
+  lettura dei contenuti. Su push, pull request e avvio manuale esegue
+  make -f makefileLinuxGCC -j2 test su Ubuntu con GCC e macOS con Clang
+  (-D_XOPEN_SOURCE). I due lavori sono indipendenti.
+
+  Nelle prove locali sono emersi due problemi corretti nel runner.
+  - makefileLinuxGCC imposta LANG=C. Per i messaggi di json/errors il
+    runner seleziona una locale UTF-8 disponibile se occorre.
+  - Con Clang, -I nascondeva gli header di sistema dietro stdbool.h e
+    inttypes.h del progetto. Per compilare cycles_dump.c si usa -iquote
+    e si rispetta CC. Il controllo dei cicli ora passa anche con Clang.
+
+  test/.gitattributes conserva i fine riga LF dei testi e protegge i
+  binari dalle conversioni di Git. In un repository temporaneo con
+  core.autocrlf=true, tutti i file di test sono rimasti identici dopo
+  il checkout.
+
+
+6. LIMITI E MANUTENZIONE
+------------------------
+  - Verificati localmente il file YAML e i comandi su Linux in WSL.
+    La cartella consegnata non ha un repository Git collegato. Nessuna
+    pubblicazione o esecuzione remota. La prova su macOS resta da
+    confermare nel repository che ospitera' il workflow.
+  - Con -Wall -Wextra Clang segnala tre possibili usi di epoint non
+    inizializzato in variables.c, righe 598, 620 e 637 (esportazione
+    etichette). Sono nel codice preesistente, invariato in questa fase.
+  - La regola della dimensione vale per il binario -b del runner.
+    Header PRG, formati a record e configurazioni di banking richiedono
+    regole proprie. La verifica della memoria C64 resta alla Fase 5.
+  - Per aggiungere test vedere test/LEGGIMI.txt. --update sostituisce
+    anche i .layout dei test riusciti. Usare un filtro mirato e verificare
+    gli attesi prima di accettarli. NEWS e i tre README sono aggiornati.

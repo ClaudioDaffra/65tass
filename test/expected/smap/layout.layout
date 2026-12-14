@@ -1,0 +1,6 @@
+size 39
+data $0801-$0803
+data $0804-$0804 codice
+data $0805-$081c
+data $081d-$0826 dati
+data $0827-$0827

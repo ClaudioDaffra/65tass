@@ -42,6 +42,7 @@ Table of Contents
 
   * Table of Contents
   * Usage tips
+      + Testing assembly output
   * Expressions and data types
       + Integer constants
       + Bit string constants
@@ -262,6 +263,43 @@ lobytes .byte <_        ; low bytes of jump addresses
 hibytes .byte >_        ; high bytes
 
 There are some other tips below in the descriptions.
+
+Testing assembly output
+
+The 65tass source tree includes a test runner. With a C compiler, Make,
+Bash and Python 3.7 or later, run these commands from the project root.
+The first builds and runs all tests, the second keeps the output of one
+example in a temporary directory.
+
+make -f makefileLinuxGCC test
+bash test/run_tests.sh --keep layout/gap
+
+The runner assembles test/src/layout/gap.asm with `-b' and compares the
+bytes with test/expected/layout/gap.bin. The file has no load address,
+so moving both blocks by the same amount leaves its contents unchanged.
+The runner also checks the file size and the ranges from `--map' against
+test/expected/layout/gap.layout.
+
+        * = $1000
+        lda #$2a
+        * = $1008
+        .byte $ff
+
+size 9
+data $1000-$1001
+gap $1002-$1007
+data $1008-$1008
+
+Sizes are decimal byte counts. Both ends of each hexadecimal range are
+inclusive. The six bytes between the data blocks count towards the file
+size. A section can contain data and gaps, so its size is not added again.
+Only the span from the first to the last data byte is written. Without
+data the file size is zero.
+
+The memory map uses output addresses. In test/src/layout/logical.asm the
+code starts at $2000 in the output and runs at $0400. Use `.cerror' to
+check the program counter or a label in the source, or `--source-map' to
+see both addresses. See test/LEGGIMI.txt for more examples.
 
 -------------------------------------------------------------------------------
 

@@ -46,6 +46,7 @@ If no target is given it just compiles the binary. Other useful targets:
 
 - clean: deletes all objects
 - distclean: delete the binary as well
+- test: build and run the assembly and runner tests (`makefileLinuxGCC`)
 
 These targets assume that "prefix" is set otherwise the destination will be
 /usr/local. It's recommended to check what these targets actually do to avoid
@@ -191,8 +192,29 @@ and messages. Build first, then run it from the project root:
     make -f makefileLinuxGCC
     bash test/run_tests.sh
 
-See `test/LEGGIMI.txt` for the options and the file format, and
-`roadMap/fase0_rapporto.txt` for the analysis behind the suite.
+The suite needs Bash and Python 3.7 or later. To build, run the suite and
+test the runner itself in one step, use `make -f makefileLinuxGCC test`.
+GitHub Actions runs this target on Linux with GCC and macOS with Clang.
+
+For each successful assembly the runner compares the bytes with the expected
+`.bin` and checks the file size and memory ranges against a separate
+`.layout` file. Moving code can leave all the bytes of a `-b` binary unchanged.
+The memory map (`--map`) still shows the new addresses.
+
+    bash test/run_tests.sh layout/
+    bash test/run_tests.sh --keep layout/gap
+
+In `test/src/layout/gap.asm`, two bytes at `$1000` and one at `$1008`
+produce this `test/expected/layout/gap.layout` file:
+
+    size 9
+    data $1000-$1001
+    gap $1002-$1007
+    data $1008-$1008
+
+The six bytes of padding count towards the file size. See `test/LEGGIMI.txt`
+for the options and the file format, and `roadMap/fase4_rapporto.txt` for
+the checks and examples.
 
 ## Support
 

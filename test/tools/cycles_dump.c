@@ -1,7 +1,7 @@
 /* Stampa la tabella dei cicli di 65tass (cycles.c) per una CPU, un opcode
    per riga: "opcode testo". Serve ai controlli della suite di test.
    Compilazione (dalla radice, dopo make):
-     cc -I. -o <out> test/tools/cycles_dump.c cycles.o opcodes.o
+     cc -iquote . -o <out> test/tools/cycles_dump.c cycles.o opcodes.o
    Uso: cycles_dump <cpu> [m16] [x16] [dl]
    cpu: 6502 6502i 65dtv02 65c02 r65c02 w65c02 65el02 65816 65ce02 4510 45gs02
    Il branch viene calcolato verso l'istruzione seguente (nessun cambio di

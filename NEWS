@@ -1,4 +1,17 @@
 
+65tass 2026-12-14 (road map phase 4)
+====================================
+
+add	test/run_tests.sh checks the size and placement of every successful
+	assembly against expected .layout files. The checks use --map and
+	the actual length of the -b binary, including padding between blocks.
+add	test/src/layout covers gaps, 4510 sections and macros, .logical
+	and zero-length output. test/tools/test_runner.py checks that the
+	runner detects wrong bytes, sizes and addresses and protects the
+	expected files when a source annotation fails.
+new	make -f makefileLinuxGCC test builds and runs both suites.
+	GitHub Actions runs them on Linux (GCC) and macOS (Clang).
+
 65tass 2026-11-25 (road map phase 3)
 ====================================
 

@@ -1,0 +1,13 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/layout/sections.asm
+
+.2006                                               tabella
+>2006    10 11                                              .byte $10, $10+1
+>2008                                                       .fill 2                 ; due byte riservati, non inizializzati
+>200a    20 21                                              .byte $20, $20+1
+.2000    a3 00                    ldz #$00                  ldz #0                  ;@ a3 00 /2
+.2002    ad 06 20                 lda $2006                 lda tabella             ;@ ad 06 20 /3
+.2005    60                       rts                       rts                     ;@ 60 /1
+
+;******  End of listing

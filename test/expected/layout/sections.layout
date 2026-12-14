@@ -1,0 +1,6 @@
+size 12
+data $2000-$2005 codice
+section $2006-$200b dati
+data $2006-$2007
+gap $2008-$2009
+data $200a-$200b

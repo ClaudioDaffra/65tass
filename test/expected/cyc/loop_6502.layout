@@ -1,0 +1,12 @@
+size 4354
+data $1000-$1015
+gap $1016-$10ef
+data $10f0-$10f0
+gap $10f1-$10fc
+data $10fd-$10fe
+gap $10ff-$20ef
+data $20f0-$20f0
+gap $20f1-$20fc
+data $20fd-$20fe
+gap $20ff-$20ff
+data $2100-$2101

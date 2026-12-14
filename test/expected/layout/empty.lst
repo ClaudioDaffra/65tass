@@ -1,0 +1,11 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/layout/empty.asm
+
+>1000                                                       .fill 16
+>c000    ff ff ff ff ff ff ff ff                    buffer  .fill 256, $ff
+>c008    ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+;        ...repeated 14 times (224 bytes)...
+>c0f8    ff ff ff ff ff ff ff ff
+
+;******  End of listing

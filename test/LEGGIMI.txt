@@ -1,20 +1,27 @@
-65TASS - SUITE DI TEST (Fasi 0, 1, 2 e 3 della road map)
-==================================================
+65TASS - SUITE DI TEST (Fasi 0-4 della road map)
+===============================================
 
-Prova che 65tass produca sempre gli stessi byte, listing e messaggi, e
-che la codifica di ogni istruzione corrisponda a una fonte indipendente
-(manuale, documentazione del C65).
+Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
+la codifica delle istruzioni con fonti indipendenti (manuale, documentazione
+del C65).
 
-COME SI USA (dalla radice del progetto, in WSL)
+COME SI USA (dalla radice del progetto, anche in WSL)
+  Servono Make, GCC o Clang, Bash, Python 3.7 o successivo e una locale
+  UTF-8 per i messaggi con accenti. Non servono moduli Python aggiuntivi.
+
+  make -f makefileLinuxGCC test         compila, esegue la suite e verifica
+                                        il runner con prove negative
   make -f makefileLinuxGCC              compila ./65tass
-  bash test/run_tests.sh                esegue tutti i test
+  bash test/run_tests.sh                esegue la suite di assemblaggio
   bash test/run_tests.sh cpu/4510       solo i test che contengono "cpu/4510"
+  bash test/run_tests.sh layout/        i quattro esempi della Fase 4
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
                                         controllato che il cambiamento e' voluto
-  Esce con 0 se tutto passa. Gli output vanno in una cartella temporanea
-  ($TMPDIR, o /tmp) che viene cancellata alla fine.
+  Il runner esce con 0 se tutto passa, 1 se un test fallisce e 2 per
+  problemi di invocazione (anche filtro senza risultati). Gli output vanno
+  in una cartella temporanea ($TMPDIR, o /tmp) cancellata alla fine.
 
 CARTELLE
   src/cpu/    un sorgente per CPU: 6502 (--m65xx), 6502i (--m6502),
@@ -47,6 +54,9 @@ CARTELLE
               inc/sub/smap_b.asm, inc/sub/smap_c.asm), .binclude, .include
               dentro una macro; .logical, sezioni, .virtual, dati lunghi;
               indirizzi a 24 bit del 65816.
+  src/layout/ Fase 4, dimensioni e collocazioni: gap (due blocchi separati),
+              sections (macro e sezioni sul 4510), logical (indirizzo CPU
+              diverso da quello di uscita), empty (.virtual e riserve).
   ref/        fonti indipendenti per i cicli:
                 nmos_cycles_cd65.txt  tutti i 256 opcode NMOS, estratti dalla
                                       tabella di cd65 (illegali verificati
@@ -57,10 +67,14 @@ CARTELLE
               System Specification 2.3.7.5 (tools/check_cycles.py).
   expected/   gli attesi: <nome>.bin (binario senza indirizzo iniziale),
               <nome>.lst (listing dalla riga ";Offset" in poi: le righe
-              prima contengono comando e data), <nome>.err (messaggi) e
+              prima contengono comando e data), <nome>.err (messaggi),
+              <nome>.layout (dimensione e intervalli),
               <nome>.json (messaggi in JSON, con la versione sostituita da
               "*" perche' cambia a ogni rilascio).
   tools/check_opcodes.py   controlla le annotazioni ;@ contro il listing.
+  tools/check_layout.py    verifica il binario -b e la mappa di memoria
+                           --map, produce il testo per il confronto .layout.
+  tools/test_runner.py     prova il runner in una cartella temporanea.
   tools/check_srcmap.py    controlla una source map contro il listing della
                            stessa passata: offset, indirizzo (;PC), numero
                            di byte, testo della riga file:riga (parametri
@@ -73,7 +87,8 @@ CARTELLE
 INTESTAZIONE DI UN SORGENTE (righe facoltative)
   ;; cpu: --m4510         CPU (predefinita --m65xx)
   ;; flags: -B            altre opzioni
-  ;; expect: error        il test deve fallire (si confronta solo .err)
+  ;; expect: error        deve uscire con 1 (si controlla .err e, se
+                          richiesto, anche .json)
   ;; json: yes            aggiunge --error-json: il file deve essere JSON
                           valido (python3) e uguale a expected/<nome>.json
                           (anche con expect: error)
@@ -84,6 +99,41 @@ INTESTAZIONE DI UN SORGENTE (righe facoltative)
                           righe che non devono avere record (.virtual,
                           definizioni di .struct).
   Opzioni sempre usate: -q -b -o <bin> -L <lst> -E <err>.
+  Per ogni sorgente che deve riuscire si aggiunge --map=<nome>.mem
+  prima di -o. Non occorre una nuova riga di intestazione.
+
+DIMENSIONI E COLLOCAZIONI (FASE 4)
+  Esempio: bash test/run_tests.sh --keep layout/gap
+
+  src/layout/gap.asm                   expected/layout/gap.layout
+          * = $1000                    size 9
+          lda #$2a                     data $1000-$1001
+          * = $1008                    gap $1002-$1007
+          .byte $ff                    data $1008-$1008
+
+  I byte di gap.bin sono a9 2a 00 00 00 00 00 00 ff. Il primo e' a $1000,
+  l'ultimo a $1008. Si contano anche i sei zeri intermedi. Spostando
+  entrambi i blocchi di $1000 il binario resta identico, ma il runner
+  segnala [layout diverso] e mostra gli intervalli cambiati.
+
+  - size: lunghezza effettiva del file .bin in decimale. Con -b non c'e'
+    l'indirizzo di caricamento. Si verifica anche che la lunghezza sia
+    quella dal primo all'ultimo byte di dati, estremi inclusi. Senza dati
+    si ha "size 0", come in layout/empty.
+  - data, gap, section: dati, intervallo vuoto e sezione nell'ordine di
+    --map, con indirizzi esadecimali inclusivi e nome se presente. Un
+    solo indirizzo senza trattino indica un intervallo di lunghezza zero.
+    Una sezione puo' contenere dati e intervalli, non si somma due volte.
+    Il controllo verifica anche le due dimensioni (decimale ed esadecimale)
+    di ogni riga di --map prima di confrontare il .layout.
+  - .mem e' la mappa di memoria originale, .layout la versione per il
+    confronto senza versione del programma, percorso e spaziatura. Con
+    --keep si possono leggere entrambe nella cartella indicata a fine prova.
+  - .map resta la source map della Fase 3. In layout/logical il .layout
+    contiene $2000-$2004 e il primo record della source map inizia con
+    "0400 2000 2". La CPU esegue a $0400. Nel sorgente si usano .cerror
+    e .cwarn per i controlli condizionali. .assert/.check riguardano le
+    maschere di bit delle sezioni.
 
 ANNOTAZIONI ;@
   Alla fine di una riga:   lda #$12    ;@ a9 12 /2
@@ -102,23 +152,39 @@ ANNOTAZIONI ;@
 AGGIUNGERE UN TEST
   1. scrivere src/<gruppo>/<nome>.asm (con ;@ dove serve);
   2. bash test/run_tests.sh --update <gruppo>/<nome>;
-  3. controllare a mano expected/<gruppo>/<nome>.lst, poi ripetere
-     bash test/run_tests.sh.
+  3. verificare a mano .bin, .layout e .lst (o .err per gli errori),
+     poi ripetere bash test/run_tests.sh senza --update.
+  --update sostituisce anche i .layout dei test riusciti. I controlli
+  interni (formato della mappa, coerenza con il binario, annotazioni,
+  JSON, source map) vengono prima della copia degli attesi di ogni test.
+
+PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
+  python3 -I test/tools/test_runner.py
+  In una copia temporanea di layout/gap modifica un byte, la dimensione
+  attesa e gli indirizzi, separatamente. Controlla anche che --update non
+  sovrascriva il binario atteso quando una verifica ;@ fallisce.
+  .github/workflows/assembly-tests.yml esegue make -f makefileLinuxGCC test
+  su Ubuntu con GCC e macOS con Clang, a ogni push, pull request e avvio
+  manuale su GitHub Actions. La CI non aggiorna gli attesi del progetto.
 
 NOTE
   - Se run_tests.sh viene salvato da Windows perde il permesso di
     esecuzione: usare sempre "bash test/run_tests.sh".
-  - Con il 64tass trunk r3301 originale falliscono solo dir/float65tass e
-    err/float_overflow (provano le aggiunte di 65tass). Con 64tass
-    1.60.3243 falliscono anche i test che usano le novita' del trunk
+  - Nei test della Fase 0, con il 64tass trunk r3301 originale fallivano
+    solo dir/float65tass ed err/float_overflow (aggiunte di 65tass).
+    Con 64tass 1.60.3243 fallivano anche i test sulle novita' del trunk
     (dir/bitmask_r3301, err/bitmask_single, err/include_twice).
   - Il 64tass originale non conosce --list-cycles e --list-classic: con
     --asm i test di cyc/ e lst/ falliscono, "cicli/riferimenti" non viene
-    eseguito e i listing non si confrontano (solo binari e messaggi),
+    eseguito e i listing non si confrontano (restano binari, .layout e
+    messaggi, occorre un assemblatore con --map compatibile),
     perche' 64tass ha il formato classico.
   - tools/check_opcodes.py legge le colonne dalla riga ";Offset ...":
     funziona con tutti e due i formati.
   - Il 64tass originale non conosce --error-json e --source-map: con
-    --asm i test di json/ e smap/ falliscono.
+    --asm falliscono i test di json/, smap/ e layout/logical.
+  - test/.gitattributes mantiene i fine riga LF dei sorgenti e degli
+    attesi di testo e disattiva la conversione per i file .bin.
   - Rapporti: roadMap/fase0_rapporto.txt, roadMap/fase1_rapporto.txt,
-    roadMap/fase2_rapporto.txt, roadMap/fase3_rapporto.txt.
+    roadMap/fase2_rapporto.txt, roadMap/fase3_rapporto.txt,
+    roadMap/fase4_rapporto.txt.

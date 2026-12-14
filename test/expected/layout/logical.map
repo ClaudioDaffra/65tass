@@ -1,0 +1,7 @@
+; 65tass source map, format 1
+; F <number> <file name>
+; <address> <offset> <length> <file>:<line> [<m|i><file>:<line> ...]
+F 1 src/layout/logical.asm
+0400 2000 2 1:5
+0402 2002 1 1:6
+2003 2003 2 1:8

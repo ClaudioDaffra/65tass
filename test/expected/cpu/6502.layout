@@ -1,0 +1,6 @@
+size 4616
+data $1000-$1140
+gap $1141-$20fc
+data $20fd-$20fe
+gap $20ff-$21ff
+data $2200-$2207

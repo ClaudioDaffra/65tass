@@ -123,7 +123,10 @@ difficult to get everything <q>right</q> first time.</b>
 
 <ul>
  <li><a href="#contents">Table of Contents</a></li>
- <li><a href="#usage-tips">Usage tips</a></li>
+ <li><a href="#usage-tips">Usage tips</a>
+ <ul>
+  <li><a href="#assembly-tests">Testing assembly output</a></li>
+ </ul></li>
  <li><a href="#expressions-datatypes">Expressions and data types</a>
  <ul>
   <li><a href="#integers">Integer constants</a></li>
@@ -400,6 +403,53 @@ hibytes <b class="d">.byte</b> &gt;<u>_</u>        <i>; high bytes</i>
 </pre>
 
 <p>There are some other tips below in the descriptions.</p>
+
+<h3>Testing assembly output<a name="assembly-tests" href="#assembly-tests"></a></h3>
+
+<p>The 65tass source tree includes a test runner. With a C compiler, Make,
+Bash and Python 3.7 or later, run these commands from the project root.
+The first builds and runs all tests, the second keeps the output of one
+example in a temporary directory.
+
+<pre>
+make -f makefileLinuxGCC test
+bash test/run_tests.sh --keep layout/gap
+</pre>
+
+<p>The runner assembles <code>test/src/layout/gap.asm</code> with
+<q><a href="#o_nostart"><code>-b</code></a></q> and compares the
+bytes with <code>test/expected/layout/gap.bin</code>. The file has no load address,
+so moving both blocks by the same amount leaves its contents unchanged.
+The runner also checks the file size and the ranges from
+<q><a href="#o_map"><code>--map</code></a></q> against
+<code>test/expected/layout/gap.layout</code>.
+
+<pre>
+        <u>*</u> <b>=</b> <span>$1000</span>
+        <b>lda</b> #<span>$2a</span>
+        <u>*</u> <b>=</b> <span>$1008</span>
+        <b class="d">.byte</b> <span>$ff</span>
+</pre>
+
+<pre>
+size 9
+data $1000-$1001
+gap $1002-$1007
+data $1008-$1008
+</pre>
+
+<p>Sizes are decimal byte counts. Both ends of each hexadecimal range are
+inclusive. The six bytes between the data blocks count towards the file
+size. A section can contain data and gaps, so its size is not added again.
+Only the span from the first to the last data byte is written. Without
+data the file size is zero.
+
+<p>The memory map uses output addresses. In <code>test/src/layout/logical.asm</code> the
+code starts at <code>$2000</code> in the output and runs at <code>$0400</code>.
+Use <q><a href="#d_cerror"><code>.cerror</code></a></q> to check the program
+counter or a label in the source, or
+<q><a href="#o_source-map"><code>--source-map</code></a></q> to see both
+addresses. See <code>test/LEGGIMI.txt</code> for more examples.</p>
 
 <hr>
 <h2>Expressions and data types<a name="expressions-datatypes" href="#expressions-datatypes"></a></h2>

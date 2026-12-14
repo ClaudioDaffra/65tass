@@ -299,7 +299,8 @@ ROADMAP 65tass
 
 Road map 64tass (V1.60.3243): cosa fare, in ordine
 
-Il materiale di partenza è la tua analisi, aggiornata con quello che l’help mostra già presente. Le voci segnate “da verificare” richiedono il manuale o il sorgente.
+Il materiale di partenza è la tua analisi, aggiornata con quello che l’help mostra già presente. 
+Le voci segnate “da verificare” richiedono il manuale o il sorgente.
 
 Punto di partenza (già presente)
 CPU: 6502, 65C02, R65C02, W65C02, 65CE02, 65EL02, 65DTV02, 65816, 4510, 45GS02.
@@ -415,6 +416,18 @@ in Fase 0: .assert/.check non servono; si usano .cerror/.cwarn. Il runner
 di base c'e' gia': test/run_tests.sh. Restano CI e controlli di dimensione
 e collocazione).
 Esecuzione in CI su più piattaforme.
+
+STATO (2026-12-14): IMPLEMENTATA. Rapporto in roadMap/fase4_rapporto.txt.
+- make -f makefileLinuxGCC test compila ed esegue la suite e le prove
+  del runner. Nessuna modifica al codice dell'assemblatore.
+- Per ciascuno dei 53 binari, il runner confronta byte, dimensione e
+  collocazioni con .bin e .layout. Controlla gli intervalli di --map
+  (dati, spazi vuoti e sezioni) e la lunghezza effettiva del file -b.
+- Esempi in test/src/layout: gap, sections (4510), logical, empty.
+- WSL/Ubuntu con GCC e Clang: 65 test e 4 prove del runner superati
+  con entrambi. Invariati gli attesi precedenti e l'eseguibile GCC.
+- GitHub Actions configurata per Ubuntu/GCC e macOS/Clang. Prima
+  esecuzione remota da verificare, cartella locale senza repository Git.
 
 Fase 5 – Controllo della memoria C64 (priorità altissima)
 

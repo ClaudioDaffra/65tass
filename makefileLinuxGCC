@@ -222,7 +222,11 @@ variables.o: variables.c variables.h stdbool.h inttypes.h unicode.h \
  typeobj.h noneobj.h labelobj.h errorobj.h mfuncobj.h symbolobj.h
 wchar.o: wchar.c wchar.h inttypes.h
 
-.PHONY: all clean distclean install install-strip uninstall install-man install-doc
+.PHONY: all test clean distclean install install-strip uninstall install-man install-doc
+
+test: $(TARGET)
+	CC="$(CC)" bash test/run_tests.sh
+	python3 -I test/tools/test_runner.py
 
 clean:
 	-$(RM) $(OBJS)

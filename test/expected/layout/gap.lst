@@ -1,0 +1,8 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/layout/gap.asm
+
+.1000    a9 2a                    lda #$2a                  lda #$2a                ;@ a9 2a /2
+>1008    ff                                                 .byte $ff               ;@ ff /1
+
+;******  End of listing
