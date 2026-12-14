@@ -3662,6 +3662,55 @@ Output options
     Same as the `--map' option but appends instead of overwrites.
 --no-map
     Do not display or record the memory map.
+--check-c64[=HH]
+    65tass only. Check code and data for overlaps and for placement in
+    the CPU port ($0000-$0001), zero page, stack, RAM hidden by ROM or
+    the I/O area. Use two hexadecimal digits for the effective value
+    of port $01. The default is 37. Only bits 0-2 matter.
+
+    65tass --check-c64 --map=demo.map -o demo.prg demo.asm
+    65tass --check-c64=34 -Werror=memory --no-output demo.asm
+
+    Without a cartridge, LORAM and HIRAM together select BASIC ROM at
+    $a000-$bfff. HIRAM selects KERNAL ROM at $e000-$ffff. If either is
+    set, CHAREN selects I/O (1) or character ROM (0) at $d000-$dfff.
+    For example, 37 selects both ROMs and I/O, 33 selects character
+    ROM instead of I/O, and 34 exposes RAM at all three ranges.
+    CPU writes under ROM can reach RAM even when reads return ROM.
+
+--check-c65[=AA,XX,YY,ZZ]
+    65tass only. Supply four hexadecimal bytes in 4510 MAP register
+    order A, X, Y, Z. All default to zero. Select the CPU separately.
+
+    65tass --m4510 --check-c65=20,20,a0,80 --map=c65.map -o demo.prg demo.asm
+
+    The upper four bits of X enable the four 8 KiB blocks below $8000,
+    bits 4 to 7 in ascending address order. Z does the same above $7fff.
+    For enabled blocks, add ((X & 15) << 16) + (A << 8) below $8000 or
+    use Z and Y above it. The result wraps at 20 bits. In this example
+    CPU $2000 and $4000 both reach physical $04000, and $e000 reaches
+    $18000. The check flags physical aliases, low memory, system ROM
+    ($20000-$3ffff) and reserved space ($40000-$7ffff).
+
+    Both profiles are off by default. With either profile, --map adds
+    a table of code and data runs in assembly order. CPU is the logical
+    address, Output the compile offset used by the output writer and
+    Physical the address reached by the CPU under the selected mapping.
+    Placement is checked at both output and physical addresses. A
+    difference alone is normal for .logical. Each output section is
+    checked separately with its children. The checks use emitted bytes,
+    excluding .virtual, uninitialized gaps and structure definitions.
+
+    Warnings point to source lines. Overlaps include a note for the
+    other block. Use -Werror=memory to reject the output, -Wno-memory to
+    keep just the table or --error-json to collect the diagnostics.
+    Neither profile changes output bytes or executes the program.
+    The model assumes one fixed configuration, default low memory and
+    stack locations and no cartridge. It does not follow writes to $01,
+    MAP instructions, VIC banking or VIC-III overlays at run time.
+--no-check-memory
+    Cancel the memory profile and the extra table. The last profile
+    option takes effect.
 --output-section=<sectionname>
     Specify which section to write in the output.
 

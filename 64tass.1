@@ -33,6 +33,20 @@ Append memory map to a file instead of displaying it.
 \fB\-\-no\-map\fR
 The memory map won't be displayed or recorded.
 .TP 0.5i
+\fB\-\-check\-c64\fR[=\fIHH\fR]
+Check code and data placement, zero page, stack, ROM, I/O and overlaps.
+The effective port $01 is one hexadecimal byte (default 37, no cartridge).
+.TP 0.5i
+\fB\-\-check\-c65\fR[=\fIAA,XX,YY,ZZ\fR]
+Check physical addresses using the four 4510 MAP register values in hex
+(default all zero). Select the CPU separately.
+Both checks assume fixed banking and extend \fB\-\-map\fR with CPU,
+output and physical addresses. Use \fB\-Werror=memory\fR to reject conflicts
+or \fB\-Wno\-memory\fR to suppress the warnings.
+.TP 0.5i
+\fB\-\-no\-check\-memory\fR
+Cancel either memory profile (default).
+.TP 0.5i
 \fB\-\-output\-section\fR=\fIsectionname\fR
 Output this section instead of everything
 .TP 0.5i

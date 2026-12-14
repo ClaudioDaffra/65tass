@@ -281,6 +281,18 @@ static bool new_error_msg_err(const Error *err) {
     return false;
 }
 
+/* Delayed until the output sections are known. pline is no longer the
+   line that produced the bytes, so use the saved source coordinates. */
+void err_msg_memory(const struct file_list_s *file, linepos_t point, const char *text, bool note) {
+    struct errorentry_s *err = new_error_msg_common(NULL);
+    err->severity = note ? SV_NOTE : (diagnostic_errors.memory ? SV_ERROR : SV_WARNING);
+    err->file_list = file;
+    err->epoint = *point;
+    err->caret = point->pos;
+    adderror(text);
+    if (!note) adderror(" [-Wmemory]");
+}
+
 static bool new_error_msg2(bool type, linepos_t epoint) {
     return new_error_msg(type ? SV_ERROR : SV_WARNING, current_file_list, epoint);
 }

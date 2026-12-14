@@ -436,6 +436,18 @@ Distinguere indirizzo logico, destinazione fisica e banking (come nello schema d
 Partire da --map e dalle sezioni già presenti.
 Opzione a parte per il C65 (4510): mappa con il MAP.
 
+STATO (2026-12-14): FATTA. Rapporto in roadMap/fase5_rapporto.txt.
+- Controllo nativo, spento di default. --check-c64[=HH] usa la porta
+  $01 (37 di default). --check-c65[=AA,XX,YY,ZZ] usa i registri MAP
+  del 4510. --no-check-memory disattiva il profilo.
+- Segnala sovrapposizioni di codice e dati, zero page, stack, ROM e I/O.
+  Con --map mostra indirizzo CPU, offset di uscita e indirizzo fisico.
+  Supporta -Werror=memory, -Wno-memory e la diagnostica JSON.
+- Analisi statica dei byte emessi, con un solo banking per assemblaggio.
+  I cambi di banco a runtime richiedono informazioni di esecuzione.
+- GCC e Clang in WSL: 73 test di assemblaggio, 4 del runner e 6 della
+  memoria superati. Esempi in test/src/memory. Binari precedenti invariati.
+
 Fase 6 – Include once (priorità alta, #24)
 
 Controllare prima nel manuale se esiste già un equivalente (verificato in

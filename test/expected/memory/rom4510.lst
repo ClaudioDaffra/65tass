@@ -1,0 +1,7 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/memory/rom4510.asm
+
+.2000    a3 00                    ldz #$00                  ldz #0
+
+;******  End of listing

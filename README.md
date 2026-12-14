@@ -182,6 +182,27 @@ and included files, with the chain of callers (`m` macro, `i` include):
 `--source-map-vice=<file>` gives the same lines as VICE monitor labels
 (`al 1004 .a_3`). See README.txt for the details.
 
+## C64 and C65 memory checks
+
+Use `--check-c64` to check the placement of instructions and data. For
+example, a byte placed at `$d020` conflicts with I/O at the default
+`$01=$37`. The same address exposes RAM with `--check-c64=34`.
+
+    ./65tass --check-c64 --map=c64.map -o demo.prg test/src/memory/logical.asm
+    ./65tass --check-c64=34 --no-output test/src/memory/ram.asm
+    ./65tass --m4510 --check-c65=20,20,a0,80 --map=c65.map -o demo65.prg test/src/memory/map4510.asm
+
+Both checks are off by default. The optional values are hexadecimal bytes
+for the effective C64 port or the C65 MAP registers A, X, Y, Z. The check
+assumes a single configuration for the whole program. It reports overlaps,
+zero page, stack and sensitive memory areas. With `--map` the extra table
+shows CPU address, output offset and physical address after mapping.
+Neither switch changes the CPU selection or the bytes written.
+
+Use `-Werror=memory` to stop the build on a conflict, `-Wno-memory` to keep
+only the extended map or `--no-check-memory` to cancel the check.
+See README.txt for the memory model and its limits.
+
 ## Tests
 
 `test/` holds a regression suite: one source per CPU (all 256 opcodes for the
@@ -201,6 +222,7 @@ For each successful assembly the runner compares the bytes with the expected
 `.layout` file. Moving code can leave all the bytes of a `-b` binary unchanged.
 The memory map (`--map`) still shows the new addresses.
 
+    bash test/run_tests.sh memory/
     bash test/run_tests.sh layout/
     bash test/run_tests.sh --keep layout/gap
 

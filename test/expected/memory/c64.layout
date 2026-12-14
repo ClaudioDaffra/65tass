@@ -1,0 +1,10 @@
+size 57344
+data $0001-$0002
+gap $0003-$00fe
+data $00ff-$0100
+gap $0101-$9ffe
+data $9fff-$a000
+gap $a001-$d01f
+data $d020-$d020
+gap $d021-$dfff
+data $e000-$e000

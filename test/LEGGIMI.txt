@@ -1,4 +1,4 @@
-65TASS - SUITE DI TEST (Fasi 0-4 della road map)
+65TASS - SUITE DI TEST (Fasi 0-5 della road map)
 ===============================================
 
 Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
@@ -15,6 +15,8 @@ COME SI USA (dalla radice del progetto, anche in WSL)
   bash test/run_tests.sh                esegue la suite di assemblaggio
   bash test/run_tests.sh cpu/4510       solo i test che contengono "cpu/4510"
   bash test/run_tests.sh layout/        i quattro esempi della Fase 4
+  bash test/run_tests.sh memory/        gli otto esempi della Fase 5
+  python3 -I test/tools/test_memory.py  banking, MAP, sezioni e opzioni
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
@@ -57,6 +59,8 @@ CARTELLE
   src/layout/ Fase 4, dimensioni e collocazioni: gap (due blocchi separati),
               sections (macro e sezioni sul 4510), logical (indirizzo CPU
               diverso da quello di uscita), empty (.virtual e riserve).
+  src/memory/ Fase 5, --check-c64 e --check-c65. Verifica gli avvisi,
+              gli errori con -Werror=memory e la diagnostica JSON.
   ref/        fonti indipendenti per i cicli:
                 nmos_cycles_cd65.txt  tutti i 256 opcode NMOS, estratti dalla
                                       tabella di cd65 (illegali verificati
@@ -158,6 +162,20 @@ AGGIUNGERE UN TEST
   interni (formato della mappa, coerenza con il binario, annotazioni,
   JSON, source map) vengono prima della copia degli attesi di ogni test.
 
+CONTROLLO DELLA MEMORIA (FASE 5)
+  Dalla radice si possono provare direttamente i due profili.
+    ./65tass --check-c64 --no-output test/src/memory/c64.asm
+    ./65tass --check-c64=34 --no-output test/src/memory/ram.asm
+    ./65tass --m4510 --check-c65=20,20,a0,80 --map=- -o demo65.prg test/src/memory/map4510.asm
+
+  Il primo esempio segnala porta, zero page, stack, ROM e I/O. Il secondo
+  e' senza avvisi. Nel terzo $2000 e $4000 raggiungono entrambi $04000.
+  Con --map la tabella aggiuntiva precede la mappa usata dalla Fase 4.
+  Il .layout continua a descrivere la collocazione nel file di uscita.
+  test_memory.py verifica tutte le otto configurazioni del C64 senza
+  cartuccia, i singoli blocchi MAP, il filtro --output-section e gli
+  errori delle opzioni. Lo esegue anche make -f makefileLinuxGCC test.
+
 PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   python3 -I test/tools/test_runner.py
   In una copia temporanea di layout/gap modifica un byte, la dimensione
@@ -187,4 +205,4 @@ NOTE
     attesi di testo e disattiva la conversione per i file .bin.
   - Rapporti: roadMap/fase0_rapporto.txt, roadMap/fase1_rapporto.txt,
     roadMap/fase2_rapporto.txt, roadMap/fase3_rapporto.txt,
-    roadMap/fase4_rapporto.txt.
+    roadMap/fase4_rapporto.txt, roadMap/fase5_rapporto.txt.

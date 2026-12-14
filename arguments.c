@@ -87,7 +87,8 @@ static const struct arguments_s arguments_default = {
         NULL,    /* name */
         {0,0,0}, /* vice_pos */
         NULL     /* vice */
-    }
+    },
+    MEMORY_OFF, {0,0,0,0}
 };
 
 static const struct diagnostics_s diagnostics_default = {
@@ -130,7 +131,8 @@ static const struct diagnostics_s diagnostics_default = {
     false,       /* macro_prefix */
     false,       /* float_round */
     true,        /* size_larger */
-    true         /* priority */
+    true,        /* priority */
+    true         /* memory (requires a target) */
 };
 
 static const struct diagnostics_s diagnostic_errors_default = {
@@ -173,7 +175,8 @@ static const struct diagnostics_s diagnostic_errors_default = {
     false,       /* macro_prefix */
     false,       /* float_round */
     false,       /* size_larger */
-    false        /* priority */
+    false,       /* priority */
+    false        /* memory */
 };
 
 static struct diagnostics_s diagnostic_no_all;
@@ -219,7 +222,8 @@ static const struct diagnostics_s diagnostic_all_default = {
     false,       /* macro_prefix */
     true,        /* float_round */
     true,        /* size_larger */
-    true         /* priority */
+    true,        /* priority */
+    true         /* memory (requires a target) */
 };
 
 static struct diagnostics_s diagnostic_no_error_all;
@@ -265,7 +269,8 @@ static const struct diagnostics_s diagnostic_error_all_default = {
     true,        /* macro_prefix */
     true,        /* float_round */
     true,        /* size_larger */
-    true         /* priority */
+    true,        /* priority */
+    true         /* memory (requires a target) */
 };
 
 struct w_options_s {
@@ -312,6 +317,7 @@ static const struct w_options_s w_options[] = {
     {"float-round",     &diagnostics.float_round},
     {"size-larger",     &diagnostics.size_larger},
     {"priority",        &diagnostics.priority},
+    {"memory",          &diagnostics.memory},
     {NULL,              NULL}
 };
 
@@ -385,6 +391,7 @@ enum {
     OUTPUT_EXEC, M45GS02, CTAGS_LABELS, CODY_BIN, WDC_BIN, OUTPUT_RECORD_SIZE,
     COLOR_DIAG, AUTO_COLOR_DIAG, NO_COLOR_DIAG, MNONE, LIST_CYCLES, NO_LIST_CYCLES,
     LIST_CLASSIC, NO_LIST_CLASSIC, ERROR_JSON, ERROR_JSON_APPEND, NO_ERROR_JSON,
+    CHECK_C64, CHECK_C65, NO_CHECK_MEMORY,
     SOURCE_MAP, NO_SOURCE_MAP, SOURCE_MAP_VICE, NO_SOURCE_MAP_VICE
 };
 
@@ -472,6 +479,9 @@ static const struct my_option long_options[] = {
     {"line-numbers"     , my_no_argument      , NULL,  LINE_NUMBERS},
     {"list-cycles"      , my_no_argument      , NULL,  LIST_CYCLES},
     {"no-list-cycles"   , my_no_argument      , NULL,  NO_LIST_CYCLES},
+    {"check-c64"        , my_optional_argument, NULL,  CHECK_C64},
+    {"check-c65"        , my_optional_argument, NULL,  CHECK_C65},
+    {"no-check-memory"  , my_no_argument      , NULL,  NO_CHECK_MEMORY},
     {"source-map"       , my_required_argument, NULL,  SOURCE_MAP},
     {"no-source-map"    , my_no_argument      , NULL,  NO_SOURCE_MAP},
     {"source-map-vice"  , my_required_argument, NULL,  SOURCE_MAP_VICE},
@@ -624,6 +634,26 @@ static void get_arg(struct get_arg_s *param, struct argpos_s *argpos) {
         *data++ = ' ';
     }
     data[-1] = 0;
+}
+
+/* The optional value follows '='. Each register is one hex byte. */
+static bool memory_option(enum memory_target target, const char *s) {
+    unsigned int i, count = target == MEMORY_C64 ? 1 : 4;
+    arguments.memory = target;
+    memset(arguments.bank, 0, sizeof arguments.bank);
+    if (s == NULL) {
+        if (target == MEMORY_C64) arguments.bank[0] = 0x37;
+        return true;
+    }
+    for (i = 0; i < count; i++) {
+        char hex[3];
+        if (i != 0 && *s++ != ',') return false;
+        if (!isxdigit((unsigned char)s[0]) || !isxdigit((unsigned char)s[1])) return false;
+        hex[0] = s[0]; hex[1] = s[1]; hex[2] = 0;
+        arguments.bank[i] = (uint8_t)strtoul(hex, NULL, 16);
+        s += 2;
+    }
+    return *s == 0;
 }
 
 int init_arguments(int *argc2, char **argv2[]) {
@@ -779,6 +809,15 @@ int init_arguments(int *argc2, char **argv2[]) {
             case NO_LINE_NUMBERS: arguments.list.linenum = false;break;
             case LIST_CYCLES: arguments.list.cycles = true;break;
             case NO_LIST_CYCLES: arguments.list.cycles = false;break;
+            case CHECK_C64:
+            case CHECK_C65:
+                if (!memory_option(opt == CHECK_C64 ? MEMORY_C64 : MEMORY_C65, my_optarg)) {
+                    fatal_error(opt == CHECK_C64 ? "expected --check-c64=HH (hex)" : "expected --check-c65=AA,XX,YY,ZZ (hex)");
+                    fatal_error(NULL);
+                    goto exit;
+                }
+                break;
+            case NO_CHECK_MEMORY: arguments.memory = MEMORY_OFF; break;
             case SOURCE_MAP: arguments.source_map.name = my_optarg; get_arg(&get_args, &arguments.source_map.name_pos); break;
             case NO_SOURCE_MAP: arguments.source_map.name = NULL; arguments.source_map.name_pos.start = 0; arguments.source_map.name_pos.line = 0; arguments.source_map.name_pos.pos = 0; break;
             case SOURCE_MAP_VICE: arguments.source_map.vice = my_optarg; get_arg(&get_args, &arguments.source_map.vice_pos); break;
@@ -808,6 +847,7 @@ int init_arguments(int *argc2, char **argv2[]) {
                "        [--simple-labels] [--mesen-labels] [--ctags-labels] [--list=<file>]\n"
                "        [--list-append=<file>] [--no-monitor] [--no-source] [--line-numbers]\n"
                "        [--list-cycles] [--list-classic] [--tab-size=<value>]\n"
+               "        [--check-c64[=HH]] [--check-c65[=AA,XX,YY,ZZ]] [--no-check-memory]\n"
                "        [--source-map=<file>] [--source-map-vice=<file>]\n"
                "        [--verbose-list] [-W<option>]\n"
                "        [--dependencies=<file>] [--dependencies-append=<file>] [--make-phony]\n"
@@ -880,6 +920,7 @@ int init_arguments(int *argc2, char **argv2[]) {
                "  -Wno-wrap-pc           No PC bank cross warning\n"
                "  -Wno-pitfalls          No common pitfall notes\n"
                "  -Wno-portable          No portability warnings\n"
+               "  -Wno-memory            Suppress --check-c64/--check-c65 warnings\n"
                "  -Wno-priority          No operator priority warnings\n"
                "  -Wno-size-larger       No size larger than original warnings\n"
                "  -Wno-star-assign       No label multiply warnings\n"
@@ -953,6 +994,9 @@ int init_arguments(int *argc2, char **argv2[]) {
                "      --list-classic     64tass listing layout (tabs)\n"
                "      --tab-size=<n>     Override the default tab size (8)\n"
                "      --verbose-list     List unused lines as well\n"
+               "      --check-c64[=HH]   Check C64 memory ($01 in hex, default 37)\n"
+               "      --check-c65[=AA,XX,YY,ZZ] Check C65 MAP (hex registers, default zero)\n"
+               "      --no-check-memory  Disable memory checks and extended --map\n"
                "      --source-map=<f>   Address to source line map into <file>\n"
                "      --source-map-vice=<f> Source lines as VICE labels into <file>\n"
                "\n"

@@ -1,0 +1,6 @@
+src/memory/map4510.asm:7:9: warning: C65 code overlaps data at physical $4000-$4001 (CPU $4000 and $2000) [-Wmemory]
+         ldz #0
+         ^
+src/memory/map4510.asm:5:9: note: other bytes emitted here
+         .byte 1,2,3
+         ^

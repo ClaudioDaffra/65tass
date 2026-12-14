@@ -1,0 +1,6 @@
+; 65tass source map, format 1
+; F <number> <file name>
+; <address> <offset> <length> <file>:<line> [<m|i><file>:<line> ...]
+F 1 src/memory/logical.asm
+d000 2000 2 1:5
+3000 a000 1 1:9

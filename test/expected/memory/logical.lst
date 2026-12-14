@@ -1,0 +1,8 @@
+;Offset  ;PC      ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/memory/logical.asm
+
+.2000    d000     a9 01                    lda #$01                  lda #1
+>a000    3000     00                                                 .byte 0
+
+;******  End of listing

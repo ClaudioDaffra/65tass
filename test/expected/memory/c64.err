@@ -1,0 +1,17 @@
+src/memory/c64.asm:5:9: warning: C64 data in CPU port (zero page) at physical $0001 ($01=$37) [-Wmemory]
+src/memory/c64.asm:5:9: warning: C64 data in zero page at physical $0002 ($01=$37) [-Wmemory]
+         .byte 1, 2
+         ^
+src/memory/c64.asm:7:9: warning: C64 code in zero page at physical $00ff ($01=$37) [-Wmemory]
+src/memory/c64.asm:7:9: warning: C64 code in stack at physical $0100 ($01=$37) [-Wmemory]
+         lda #0
+         ^
+src/memory/c64.asm:9:9: warning: C64 data in RAM under BASIC ROM at physical $a000 ($01=$37) [-Wmemory]
+         .word $1234
+         ^
+src/memory/c64.asm:11:9: warning: C64 data in I/O at physical $d020 ($01=$37) [-Wmemory]
+         .byte 6
+         ^
+src/memory/c64.asm:13:9: warning: C64 code in RAM under KERNAL ROM at physical $e000 ($01=$37) [-Wmemory]
+         rts
+         ^

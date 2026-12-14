@@ -1,0 +1,6 @@
+src/memory/logical.asm:5:9: warning: C64 code in I/O at physical $d000-$d001 (CPU $d000, output $2000, physical $d000) ($01=$37) [-Wmemory]
+         lda #1
+         ^
+src/memory/logical.asm:9:9: warning: C64 data in RAM under BASIC ROM at output $a000 (CPU $3000, output $a000, physical $3000) ($01=$37) [-Wmemory]
+         .byte 0
+         ^

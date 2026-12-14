@@ -132,7 +132,7 @@ static void dump_instr(unsigned int cod, uint32_t adr, int ln, linepos_t epoint)
     if (ln >= 0) {
         uint8_t *d;
         uint32_t temp;
-        d = pokealloc((unsigned int)(ln + 1), epoint);
+        d = pokealloc((unsigned int)(ln + 1), epoint, true);
         temp = adr ^ outputeor;
         switch (ln) {
         case 4: d[4] = (uint8_t)(temp >> 24); FALL_THROUGH; /* fall through */

@@ -1,0 +1,12 @@
+src/memory/sections.asm:4:9: warning: C64 data in RAM under character ROM at physical $d000 ($01=$33) [-Wmemory]
+         .byte 1,2
+         ^
+src/memory/sections.asm:9:9: warning: C64 code in RAM under character ROM at physical $d000 ($01=$33) [-Wmemory]
+         nop
+         ^
+src/memory/sections.asm:9:9: warning: C64 code overlaps data at output $d000 [-Wmemory]
+         nop
+         ^
+src/memory/sections.asm:4:9: note: other bytes emitted here
+         .byte 1,2
+         ^

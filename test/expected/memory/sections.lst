@@ -1,0 +1,8 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/memory/sections.asm
+
+>cfff    01 02                                              .byte 1,2
+.d000    ea                       nop                       nop
+
+;******  End of listing

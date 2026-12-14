@@ -131,6 +131,8 @@ struct include_list_s {
 #endif
 };
 
+enum memory_target { MEMORY_OFF, MEMORY_C64, MEMORY_C65 };
+
 struct arguments_s {
     bool quiet;
     bool to_ascii;
@@ -151,6 +153,8 @@ struct arguments_s {
     struct argpos_s tab_size_pos;
     unsigned int tab_size;
     struct source_map_output_s source_map;
+    enum memory_target memory;
+    uint8_t bank[4]; /* $01 on C64, MAP registers A,X,Y,Z on C65 */
 };
 
 struct diagnostics_s {
@@ -194,6 +198,7 @@ struct diagnostics_s {
     bool float_round;
     bool size_larger;
     bool priority;
+    bool memory;
 };
 
 extern int init_arguments(int *, char ***);

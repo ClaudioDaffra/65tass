@@ -1,0 +1,6 @@
+size 49154
+data $1fff-$2001
+gap $2002-$3fff
+data $4000-$4001
+gap $4002-$dfff
+data $e000-$e000

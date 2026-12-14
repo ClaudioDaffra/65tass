@@ -57,6 +57,7 @@
 #include "floatobj.h"
 #include "cycles.h"
 #include "sourcemap.h"
+#include "memcheck.h"
 #include "codeobj.h"
 #include "strobj.h"
 #include "addressobj.h"
@@ -390,6 +391,7 @@ static void compile_init(const char *name) {
 }
 
 static void compile_destroy(void) {
+    memcheck_destroy();
     destroy_lastlb();
     destroy_eval();
     destroy_argvalues();
@@ -546,7 +548,10 @@ static void memskip(address_t db, linepos_t epoint) {
 /*
  * output one byte
  */
-FAST_CALL uint8_t *pokealloc(address_t db, linepos_t epoint) {
+FAST_CALL uint8_t *pokealloc(address_t db, linepos_t epoint, bool code) {
+    if (arguments.memory != MEMORY_OFF && current_address == &current_section->address) {
+        memcheck_add(db, code, epoint);
+    }
     /* 65tass source map: only bytes that reach the output, not .virtual,
        structure definitions or .function bodies (own section address) */
     if (source_map_active && current_address == &current_section->address) {
@@ -687,7 +692,7 @@ struct textrecursion_s {
 };
 
 static void textrecursion_flush(struct textrecursion_s *trec) {
-    memcpy(pokealloc(trec->p, trec->epoint2), trec->buff, trec->p);
+    memcpy(pokealloc(trec->p, trec->epoint2, false), trec->buff, trec->p);
     trec->p = 0;
 }
 
@@ -739,7 +744,7 @@ static void textdump_bytes(struct textrecursion_s *trec, const Bytes *bytes) {
         uint8_t *d;
         if (trec->p > 0) textrecursion_flush(trec);
         if (trec->prm == CMD_SHIFT || trec->prm == CMD_SHIFTL) ln--;
-        d = pokealloc(ln, trec->epoint);
+        d = pokealloc(ln, trec->epoint, false);
         switch (trec->prm) {
         case CMD_SHIFT:
             for (i = 0; i < ln; i++) {
@@ -899,7 +904,7 @@ struct byterecursion_s {
 };
 
 static void byterecursion_flush(struct byterecursion_s *brec) {
-    memcpy(pokealloc(brec->p, brec->epoint2), brec->buff, brec->p);
+    memcpy(pokealloc(brec->p, brec->epoint2, false), brec->buff, brec->p);
     brec->p = 0;
 }
 
@@ -1083,7 +1088,7 @@ static void memfill(address_t db, const struct values_s *vs) {
     db -= trec.sum;
     if (db != 0) {
         if (trec.sum == 1 && trec.p == 1) {
-            memset(pokealloc(db + 1, trec.epoint), trec.buff[0], db + 1); /* single byte shortcut */
+            memset(pokealloc(db + 1, trec.epoint, false), trec.buff[0], db + 1); /* single byte shortcut */
             trec.p = 0;
         } else if (trec.sum == trec.gaps) {
             if (trec.sum == 0) err_msg2(ERROR__BYTES_NEEDED, NULL, trec.epoint);
@@ -4669,7 +4674,7 @@ MUST_CHECK Obj *compile(void)
                                 filesize_t i, ln = cfile2->binary.len - foffset;
                                 uint8_t *d, *s = cfile2->binary.data + foffset;
                                 if (ln > fsize) ln = fsize;
-                                d = pokealloc(ln, &epoint);
+                                d = pokealloc(ln, &epoint, false);
                                 if (outputeor != 0) {
                                     for (i = 0; i < ln; i++) d[i] = s[i] ^ (uint8_t)outputeor;
                                 } else memcpy(d, s, ln);
@@ -6053,6 +6058,7 @@ static void one_pass(int argc, char **argv, int opts) {
     size_t ln2 = root_section.address.mem->p;
     str_t filename;
 
+    if (arguments.memory != MEMORY_OFF) memcheck_reset();
     fixeddig = true;constcreated = false; fwcount = 0; efwcount = 0; error_reset();random_reseed(int_value[0], NULL);
     val_destroy(Obj(root_section.address.mem));
     root_section.address.mem = new_memblocks(0, 0);
@@ -6454,6 +6460,8 @@ int main2(int *argc2, char **argv2[]) {
 
             if (diagnostics.unused.macro || diagnostics.unused.consts || diagnostics.unused.label || diagnostics.unused.variable) unused_check(root_namespace);
         }
+
+        if (arguments.memory != MEMORY_OFF && diagnostics.memory) memcheck_run();
 
         for (j = 0; j < arguments.symbol_output_len; j++) {
             labelprint(&arguments.symbol_output[j]);

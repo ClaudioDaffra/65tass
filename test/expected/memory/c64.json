@@ -1,0 +1,9 @@
+{"program":"65tass","version":"*","format":1,"diagnostics":[
+{"severity":"warning","name":"-Wmemory","message":"C64 data in CPU port (zero page) at physical $0001 ($01=$37)","file":"src/memory/c64.asm","line":5,"column":9,"source":"        .byte 1, 2","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wmemory","message":"C64 data in zero page at physical $0002 ($01=$37)","file":"src/memory/c64.asm","line":5,"column":9,"source":"        .byte 1, 2","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wmemory","message":"C64 code in zero page at physical $00ff ($01=$37)","file":"src/memory/c64.asm","line":7,"column":9,"source":"        lda #0","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wmemory","message":"C64 code in stack at physical $0100 ($01=$37)","file":"src/memory/c64.asm","line":7,"column":9,"source":"        lda #0","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wmemory","message":"C64 data in RAM under BASIC ROM at physical $a000 ($01=$37)","file":"src/memory/c64.asm","line":9,"column":9,"source":"        .word $1234","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wmemory","message":"C64 data in I/O at physical $d020 ($01=$37)","file":"src/memory/c64.asm","line":11,"column":9,"source":"        .byte 6","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wmemory","message":"C64 code in RAM under KERNAL ROM at physical $e000 ($01=$37)","file":"src/memory/c64.asm","line":13,"column":9,"source":"        rts","included_from":[],"notes":[]}
+],"errors":0,"warnings":7}

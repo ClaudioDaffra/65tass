@@ -17,6 +17,7 @@
 
 */
 #include "memblocksobj.h"
+#include "memcheck.h"
 #include <string.h>
 #include <errno.h>
 #include "values.h"
@@ -257,6 +258,7 @@ void memorymapfile(const Memblocks *mem, const struct output_s *output) {
     if (!output->mapappend) fputs("\n65tass Turbo Assembler Macro V" VERSION " memory map file\n", state.f);
     fputs("\nMemory map for output file: ", state.f);
     argv_print(output->name, state.f);
+    if (arguments.memory != MEMORY_OFF) memcheck_print(state.f, mem->section);
     fputs("\n\nType        Size      Range      Size    Name\n", state.f);
 
     state.level = 0;

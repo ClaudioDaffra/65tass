@@ -1,0 +1,6 @@
+src/memory/overlap.asm:7:9: error: C64 data overlaps code at output $1001 [-Wmemory]
+         .byte 23
+         ^
+src/memory/overlap.asm:5:9: note: other bytes emitted here
+         lda #1
+         ^

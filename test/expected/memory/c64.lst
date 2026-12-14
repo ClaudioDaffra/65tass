@@ -1,0 +1,11 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/memory/c64.asm
+
+>0001    01 02                                              .byte 1, 2
+.00ff    a9 00                    lda #$00                  lda #0
+>9fff    34 12                                              .word $1234
+>d020    06                                                 .byte 6
+.e000    60                       rts                       rts
+
+;******  End of listing

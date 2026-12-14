@@ -1,0 +1,6 @@
+size 16385
+data $a000-$a000
+gap $a001-$cfff
+data $d000-$d000
+gap $d001-$dfff
+data $e000-$e000

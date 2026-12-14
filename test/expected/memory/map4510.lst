@@ -1,0 +1,9 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/memory/map4510.asm
+
+>1fff    01 02 03                                           .byte 1,2,3
+.4000    a3 00                    ldz #$00                  ldz #0
+.e000    60                       rts                       rts
+
+;******  End of listing

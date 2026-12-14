@@ -1,4 +1,17 @@
 
+65tass 2026-12-14 (road map phase 5)
+====================================
+
+new	--check-c64[=HH] checks code and data placement with the selected
+	6510 port setting (default 37). Reports overlaps, zero page, stack,
+	RAM covered by ROM and I/O. --check-c65[=AA,XX,YY,ZZ] applies the
+	4510 MAP registers to the CPU address and checks physical aliases.
+	Both are off by default. --no-check-memory cancels either profile.
+add	--map includes CPU, output and physical addresses with either check.
+	Memory diagnostics support -Werror=memory, -Wno-memory and JSON.
+add	test/src/memory and test/tools/test_memory.py cover all eight C64
+	port combinations without cartridges and the eight C65 MAP blocks.
+
 65tass 2026-12-14 (road map phase 4)
 ====================================
 

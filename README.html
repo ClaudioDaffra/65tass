@@ -4289,6 +4289,64 @@ by using <q><code>-</code></q> as the file name.</p></dd>
 <dt><b>--no-map</b><a name="o_no_map" href="#o_no_map"></a>
 <dd>Do not display or record the memory map.</dd>
 
+<dt><b>--check-c64</b>[=<var>HH</var>]<a name="o_check-c64" href="#o_check-c64"></a>
+<dd>65tass only. Check code and data for overlaps and for placement in
+the CPU port (<code>$0000-$0001</code>), zero page, stack, RAM hidden by ROM or
+the I/O area. Use two hexadecimal digits for the effective value
+of port <code>$01</code>. The default is <code>37</code>. Only bits 0-2 matter.
+
+<pre>
+65tass --check-c64 --map=demo.map -o demo.prg demo.asm
+65tass --check-c64=34 -Werror=memory --no-output demo.asm
+</pre>
+
+<p>Without a cartridge, LORAM and HIRAM together select BASIC ROM at
+<code>$a000-$bfff</code>. HIRAM selects KERNAL ROM at <code>$e000-$ffff</code>.
+If either is set, CHAREN selects I/O (1) or character ROM (0) at
+<code>$d000-$dfff</code>. For example, <code>37</code> selects both ROMs and I/O,
+<code>33</code> selects character ROM instead of I/O, and <code>34</code>
+exposes RAM at all three ranges. CPU writes under ROM can reach RAM even
+when reads return ROM.</p></dd>
+
+<dt><b>--check-c65</b>[=<var>AA,XX,YY,ZZ</var>]<a name="o_check-c65" href="#o_check-c65"></a>
+<dd>65tass only. Supply four hexadecimal bytes in 4510 MAP register
+order A, X, Y, Z. All default to zero. Select the CPU separately.
+
+<pre>
+65tass --m4510 --check-c65=20,20,a0,80 --map=c65.map -o demo.prg demo.asm
+</pre>
+
+<p>The upper four bits of X enable the four 8 KiB blocks below <code>$8000</code>,
+bits 4 to 7 in ascending address order. Z does the same above <code>$7fff</code>.
+For enabled blocks, add <code>((X &amp; 15) &lt;&lt; 16) + (A &lt;&lt; 8)</code>
+below <code>$8000</code> or use Z and Y above it. The result wraps at 20 bits.
+In this example CPU <code>$2000</code> and <code>$4000</code> both reach physical
+<code>$04000</code>, and <code>$e000</code> reaches <code>$18000</code>.
+The check flags physical aliases, low memory, system ROM
+(<code>$20000-$3ffff</code>) and reserved space (<code>$40000-$7ffff</code>).
+
+<p>Both profiles are off by default. With either profile,
+<a href="#o_map"><code>--map</code></a> adds a table of code and data runs
+in assembly order. CPU is the logical address, Output the compile offset
+used by the output writer and Physical the address reached by the CPU
+under the selected mapping. Placement is checked at both output and
+physical addresses. A difference alone is normal for <code>.logical</code>.
+Each output section is checked separately with its children. The checks
+use emitted bytes, excluding <code>.virtual</code>, uninitialized gaps and
+structure definitions.
+
+<p>Warnings point to source lines. Overlaps include a note for the
+other block. Use <code>-Werror=memory</code> to reject the output,
+<code>-Wno-memory</code> to keep just the table or
+<a href="#o_error-json"><code>--error-json</code></a> to collect the diagnostics.
+Neither profile changes output bytes or executes the program.
+The model assumes one fixed configuration, default low memory and
+stack locations and no cartridge. It does not follow writes to <code>$01</code>,
+MAP instructions, VIC banking or VIC-III overlays at run time.</p></dd>
+
+<dt><b>--no-check-memory</b><a name="o_no-check-memory" href="#o_no-check-memory"></a>
+<dd>Cancel the memory profile and the extra table. The last profile option takes effect.</dd>
+
 <dt><b>--output-section</b>=&lt;sectionname&gt;<a name="o_output-section" href="#o_output-section"></a>
 <dd>Specify which section to write in the output.
 

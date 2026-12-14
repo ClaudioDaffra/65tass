@@ -1,0 +1,173 @@
+65TASS - FASE 5 (CONTROLLO DELLA MEMORIA C64 E C65)
+===================================================
+
+Rapporto del 2026-12-14. Base 65tass 1.60.3243+ dopo la Fase 4.
+
+SINTESI
+-------
+- Il controllo e' integrato nei sorgenti C ed e' spento di default.
+  Si attiva con --check-c64 o --check-c65. Non aggiunge passate.
+- Segnala conflitti di collocazione, comprese le sovrapposizioni di
+  istruzioni e dati e gli alias fisici creati da .logical o MAP.
+- --map aggiunge una tabella con indirizzo CPU, offset di uscita,
+  indirizzo fisico, lunghezza e memoria visibile.
+- I messaggi riportano file e riga. Sono disponibili anche in JSON.
+  Con -Werror=memory un conflitto impedisce la scrittura del binario.
+
+
+1. ESEMPI DALLA RADICE DEL PROGETTO
+-----------------------------------
+  Compilare e provare tutto
+
+    make -f makefileLinuxGCC test
+
+  Controllare soltanto la collocazione senza scrivere un binario
+
+    ./65tass --check-c64 --no-output test/src/memory/c64.asm
+
+  Vedere come cambia il risultato sullo stesso sorgente
+
+    ./65tass --check-c64=37 --no-output test/src/memory/ram.asm
+    ./65tass --check-c64=34 --no-output test/src/memory/ram.asm
+
+  Con 37 si vedono BASIC ROM, I/O e KERNAL ROM. Con 34 le tre aree
+  espongono RAM e non ci sono avvisi. La riserva e il blocco .virtual
+  non producono dati.
+
+  Creare una mappa, il file PRG e i messaggi JSON
+
+    ./65tass --check-c64 --map=c64.map --error-json=c64.json \
+        -o c64.prg test/src/memory/logical.asm
+
+  Nel primo blocco di logical.asm il codice parte da $2000 nell'output
+  ma la CPU lo eseguirebbe a $d000, dove e' visibile l'I/O. Nel secondo,
+  i dati sono a $a000 nell'output e $3000 per la CPU. Le prime righe
+  della tabella aggiunta a c64.map sono
+
+    Kind  CPU  Output  Physical  Bytes  Mapping
+    code $d000 $2000 $0d000 2 I/O
+    data $3000 $a000 $03000 1 RAM
+
+  Provare un conflitto bloccante (codice di uscita 1)
+
+    ./65tass --check-c64 -Werror=memory --no-output test/src/memory/overlap.asm
+
+  La .byte a $1001 sovrascrive l'operando di LDA. Il messaggio indica
+  la direttiva e una nota rimanda alla riga dell'istruzione.
+
+  Provare il C65
+
+    ./65tass --m4510 --check-c65=20,20,a0,80 --map=- \
+        -o c65.prg test/src/memory/map4510.asm
+
+  MAP trasla $2000 in $04000. Il blocco che inizia a $4000 non e'
+  traslato e raggiunge anch'esso $04000. Il controllo segnala l'alias
+  fisico sui due byte $4000-$4001. Il codice a $e000 va a $18000.
+
+
+2. PROFILI E OPZIONI
+--------------------
+  --check-c64[=HH]
+    HH e' il valore effettivo della porta $01, in due cifre esadecimali
+    senza prefisso. Il valore predefinito e' 37. Senza cartuccia i tre
+    bit bassi danno le seguenti viste per le letture della CPU.
+
+    $01    $a000-$bfff    $d000-$dfff    $e000-$ffff
+    30     RAM            RAM            RAM
+    31     RAM            caratteri      RAM
+    32     RAM            caratteri      KERNAL
+    33     BASIC          caratteri      KERNAL
+    34     RAM            RAM            RAM
+    35     RAM            I/O            RAM
+    36     RAM            I/O            KERNAL
+    37     BASIC          I/O            KERNAL
+
+    Con ROM visibile una scrittura puo' arrivare alla RAM sottostante.
+    L'avviso indica un rischio di collocazione e non vieta l'uso
+    intenzionale di quella RAM. Si distinguono anche la porta CPU
+    $0000-$0001, il resto della zero page e lo stack $0100-$01ff.
+
+  --check-c65[=AA,XX,YY,ZZ]
+    Quattro byte esadecimali per A, X, Y, Z, tutti zero se omessi.
+    La selezione della CPU rimane separata (--m4510).
+    Gli 8 blocchi da 8 KiB sono divisi in due gruppi da 4. I bit 4-7
+    di X abilitano i blocchi 0-3 e quelli di Z i blocchi 4-7.
+    Se il bit e' attivo, l'indirizzo fisico e' dato da
+
+      sotto $8000    (PC + ((X & 15) << 16) + (A << 8)) & $fffff
+      da $8000       (PC + ((Z & 15) << 16) + (Y << 8)) & $fffff
+
+    Con il bit spento l'indirizzo non cambia. Il controllo considera
+    anche ROM di sistema $20000-$3ffff, area riservata $40000-$7ffff
+    e indirizzi fuori dallo spazio a 20 bit.
+
+  --no-check-memory cancella il profilo. Vale l'ultima opzione di profilo.
+  -Wno-memory mantiene la tabella di --map e disattiva gli avvisi.
+  -Werror e -Werror=memory promuovono la diagnostica a errore.
+  --error-json conserva il nome -Wmemory e le note di sovrapposizione.
+
+
+3. IMPLEMENTAZIONE
+------------------
+  arguments.c/.h gestiscono profilo, valori iniziali, opzioni e help.
+  64tass.c/.h e instruction.c distinguono le istruzioni dagli altri
+  byte in pokealloc(). A ogni passata si azzera la raccolta. I controlli
+  usano soltanto i dati dell'ultima passata, prima della fusione dei
+  blocchi. La passata di listing o source map segue le stesse regole.
+
+  memcheck.c/.h separano gli intervalli ai cambi di area e di mappatura.
+  Raggruppano le parti contigue dello stesso tipo e conservano le righe
+  del sorgente per identificare la posizione precisa di una collisione.
+  Per ogni output si selezionano la sezione richiesta e le sue figlie.
+  Due ordinamenti confrontano le posizioni di uscita e le destinazioni
+  fisiche. Se piu' intervalli si sovrappongono basta un conflitto per
+  segnalarne uno nuovo. Il controllo non elenca tutte le coppie possibili.
+
+  memblocksobj.c aggiunge la tabella a --map prima delle consuete righe
+  Data, Gap e Section. La Fase 4 continua a confrontare gli stessi
+  .layout. error.c/.h registrano gli avvisi e le note con le coordinate
+  salvate. Aggiornati i tre makefile, NEWS, README.md, README.txt,
+  README.html, 64tass.1, test/LEGGIMI.txt e roadMap/roadMap.txt.
+
+
+4. VERIFICA
+-----------
+  Ubuntu in WSL, sia GCC 15.2 sia Clang 21.1
+
+    bash test/run_tests.sh                  73/73
+    python3 -I test/tools/test_runner.py      4/4
+    python3 -I test/tools/test_memory.py      6/6
+
+  Gli 8 esempi in test/src/memory coprono C64, RAM, .logical, sezioni,
+  sovrapposizioni, MAP, ROM del C65 e disattivazione. I test Python
+  verificano anche le 8 configurazioni C64 senza cartuccia, i bit MAP
+  uno per volta, il ritorno a zero a 20 bit, la selezione delle sezioni,
+  i parametri errati e la gestione delle collisioni contigue.
+
+  Confrontati i 53 binari dei sorgenti precedenti che devono riuscire.
+  I byte coincidono con l'assemblatore della Fase 4 sia con le opzioni
+  spente, sia con --check-c64 o --check-c65=20,20,a0,80.
+
+  Valgrind non ha rilevato errori o perdite nei due casi provati
+  (4096 NOP con sovrascrittura e ritorno da $ffff a $0000, alias del
+  4510 con diagnostica JSON). AddressSanitizer non riesce ad avviarsi
+  con il limite RLIMIT_DATA di main.c. Il limite e' rimasto invariato.
+  GCC con -Wall -Wextra compila senza avvisi. Clang riporta gli stessi
+  tre avvisi preesistenti di variables.c gia' annotati nella Fase 4.
+  Build Windows e CI remota non eseguite in questo ambiente.
+
+
+5. LIMITI E FONTI
+----------------
+  Analisi statica di un solo assetto di memoria. Non segue le scritture
+  alla porta, le istruzioni MAP, la logica di cartuccia, gli overlay VIC-III
+  o gli spostamenti di pagina base e stack. Non simula il caricatore.
+  Controlla i byte emessi, escludendo buchi, riserve senza valore,
+  .virtual e definizioni di strutture. Un accesso come STA $d020 non
+  colloca codice a $d020. Conta dove si trovano i byte dell'istruzione.
+
+  Tabelle di riferimento consultate
+    https://www.c64-wiki.com/wiki/Bank_Switching
+    https://www.devili.iki.fi/Computers/Commodore/C65/System_Specification/Chapter_1/page17.html
+    https://www.devili.iki.fi/Computers/Commodore/C65/System_Specification/Chapter_2/page38.html
+    https://www.devili.iki.fi/Computers/Commodore/C65/System_Specification/Chapter_2/page39.html

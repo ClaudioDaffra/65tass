@@ -1,0 +1,7 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/memory/off.asm
+
+>d020    00                                                 .byte 0
+
+;******  End of listing
