@@ -9,9 +9,8 @@ processors.
 Executables for released versions are not difficult to come by.
 
 On Linux there's a good chance it is already included in the package manager of
-the distribution. It's also in ports for the BSDs. For Mac it's in the ports or
-brew. If the packaged version is not up to date compilation from source is
-always an option.
+the distribution. It's also in ports for the BSDs. If the packaged version
+is out of date, you can compile from source.
 
 For Windows 65tass is packaged in MSYS2 for a variety of target architectures
 including Aarch64. For old versions of Windows (down to XP running on a 686)
@@ -24,14 +23,10 @@ The only dependencies are a working C compiler and Make.
 
 The Makefile was written to support both GNU Make and BSD Make.
 
-GCC or Clang can compile it without a problem. Other C compilers may work but
-compile flags might need adjustments.
-
 The project provides platform-specific makefiles:
 
-- `makefileLinuxGCC` builds a native `65tass` binary with GCC or Clang. For
-  example: `make -f makefileLinuxGCC`. On macOS, `CPPFLAGS="-D_XOPEN_SOURCE"`
-  may be needed.
+- `makefileLinuxGCC` builds a native Linux `65tass` binary with GCC.
+  Run `make -f makefileLinuxGCC`.
 - `makefileWindowsMingw` cross-compiles `65tass.exe` with MinGW; adjust `CC`
   if the compiler has a different name.
 - `makefileWindowsCL` builds `65tass.exe` natively with Microsoft C (`nmake
@@ -215,7 +210,7 @@ and messages. Build first, then run it from the project root:
 
 The suite needs Bash and Python 3.7 or later. To build, run the suite and
 test the runner itself in one step, use `make -f makefileLinuxGCC test`.
-GitHub Actions runs this target on Linux with GCC and macOS with Clang.
+GitHub Actions runs this target only on Ubuntu with GCC.
 
 For each successful assembly the runner compares the bytes with the expected
 `.bin` and checks the file size and memory ranges against a separate

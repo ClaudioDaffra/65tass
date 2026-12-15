@@ -1,4 +1,10 @@
 
+65tass 2026-12-15
+=================
+
+change	GitHub Actions runs the assembly tests only on Ubuntu with GCC.
+	The Linux makefile now defaults to gcc.
+
 65tass 2026-12-14 (road map phase 5)
 ====================================
 
@@ -23,7 +29,6 @@ add	test/src/layout covers gaps, 4510 sections and macros, .logical
 	runner detects wrong bytes, sizes and addresses and protects the
 	expected files when a source annotation fails.
 new	make -f makefileLinuxGCC test builds and runs both suites.
-	GitHub Actions runs them on Linux (GCC) and macOS (Clang).
 
 65tass 2026-11-25 (road map phase 3)
 ====================================

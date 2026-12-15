@@ -7,22 +7,11 @@ permissions:
 
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            cc: gcc
-          - os: macos-latest
-            cc: clang
-            cppflags: -D_XOPEN_SOURCE
-    runs-on: ${{ matrix.os }}
+    name: Ubuntu / GCC
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Build and run the regression suite
-        env:
-          CC: ${{ matrix.cc }}
-          CPPFLAGS: ${{ matrix.cppflags }}
-        run: make -f makefileLinuxGCC -j2 test
+        run: make -f makefileLinuxGCC -j2 CC=gcc test

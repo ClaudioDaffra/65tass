@@ -6,7 +6,7 @@ la codifica delle istruzioni con fonti indipendenti (manuale, documentazione
 del C65).
 
 COME SI USA (dalla radice del progetto, anche in WSL)
-  Servono Make, GCC o Clang, Bash, Python 3.7 o successivo e una locale
+  Servono Make, GCC, Bash, Python 3.7 o successivo e una locale
   UTF-8 per i messaggi con accenti. Non servono moduli Python aggiuntivi.
 
   make -f makefileLinuxGCC test         compila, esegue la suite e verifica
@@ -181,9 +181,9 @@ PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   In una copia temporanea di layout/gap modifica un byte, la dimensione
   attesa e gli indirizzi, separatamente. Controlla anche che --update non
   sovrascriva il binario atteso quando una verifica ;@ fallisce.
-  .github/workflows/assembly-tests.yml esegue make -f makefileLinuxGCC test
-  su Ubuntu con GCC e macOS con Clang, a ogni push, pull request e avvio
-  manuale su GitHub Actions. La CI non aggiorna gli attesi del progetto.
+  .github/workflows/assembly-tests.yml esegue la suite solo su Ubuntu
+  con GCC a ogni push, pull request e avvio manuale su GitHub Actions.
+  La CI non aggiorna gli attesi del progetto.
 
 NOTE
   - Se run_tests.sh viene salvato da Windows perde il permesso di

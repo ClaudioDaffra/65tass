@@ -137,8 +137,8 @@ D) TEST AUTOMATICI
 
 Le possibilita' gia' esistenti per generare errori durante l'assemblaggio
 non sostituiscono un sistema di test completo. Sarebbe utile verificare
-automaticamente i byte prodotti, confrontare gli output con file noti e
-eseguire i test in CI su piu' piattaforme.
+automaticamente i byte prodotti, confrontare gli output con file noti ed
+eseguire i test in CI solo su Ubuntu con GCC.
 
 4. RICHIESTE DI FUNZIONALITA' DA VERIFICARE NEL TRACKER
 -------------------------------------------------------
@@ -415,7 +415,7 @@ Prima verificare che cosa offrono già le direttive di controllo (verificato
 in Fase 0: .assert/.check non servono; si usano .cerror/.cwarn. Il runner
 di base c'e' gia': test/run_tests.sh. Restano CI e controlli di dimensione
 e collocazione).
-Esecuzione in CI su più piattaforme.
+Esecuzione in CI solo su Ubuntu con GCC (scelta del 2026-12-15).
 
 STATO (2026-12-14): IMPLEMENTATA. Rapporto in roadMap/fase4_rapporto.txt.
 - make -f makefileLinuxGCC test compila ed esegue la suite e le prove
@@ -426,8 +426,7 @@ STATO (2026-12-14): IMPLEMENTATA. Rapporto in roadMap/fase4_rapporto.txt.
 - Esempi in test/src/layout: gap, sections (4510), logical, empty.
 - WSL/Ubuntu con GCC e Clang: 65 test e 4 prove del runner superati
   con entrambi. Invariati gli attesi precedenti e l'eseguibile GCC.
-- GitHub Actions configurata per Ubuntu/GCC e macOS/Clang. Prima
-  esecuzione remota da verificare, cartella locale senza repository Git.
+- Aggiornamento del 2026-12-15. GitHub Actions usa un solo job Ubuntu/GCC.
 
 Fase 5 – Controllo della memoria C64 (priorità altissima)
 

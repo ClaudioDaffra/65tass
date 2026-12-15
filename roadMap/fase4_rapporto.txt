@@ -15,13 +15,12 @@ SINTESI
   e 4 su 4. I file attesi preesistenti sono rimasti identici.
 - Il codice C dell'assemblatore e la sua riga di comando non cambiano.
   L'eseguibile ricompilato con GCC coincide byte per byte con l'originale.
-- GitHub Actions configurata per Ubuntu e macOS. Resta da osservare
-  la prima esecuzione remota.
+- Aggiornamento del 2026-12-15. GitHub Actions usa solo Ubuntu con GCC.
 
 
 1. COME SI USA
 --------------
-  Dalla radice del progetto, con Make, GCC o Clang, Bash, Python 3.7 o
+  Dalla radice del progetto, con Make, GCC, Bash, Python 3.7 o
   successivo e una locale UTF-8 per i messaggi con caratteri accentati.
 
     make -f makefileLinuxGCC test
@@ -169,8 +168,7 @@ SINTESI
 --------------------
   .github/workflows/assembly-tests.yml usa GitHub Actions con sola
   lettura dei contenuti. Su push, pull request e avvio manuale esegue
-  make -f makefileLinuxGCC -j2 test su Ubuntu con GCC e macOS con Clang
-  (-D_XOPEN_SOURCE). I due lavori sono indipendenti.
+  make -f makefileLinuxGCC -j2 CC=gcc test solo su Ubuntu.
 
   Nelle prove locali sono emersi due problemi corretti nel runner.
   - makefileLinuxGCC imposta LANG=C. Per i messaggi di json/errors il
@@ -189,8 +187,7 @@ SINTESI
 ------------------------
   - Verificati localmente il file YAML e i comandi su Linux in WSL.
     La cartella consegnata non ha un repository Git collegato. Nessuna
-    pubblicazione o esecuzione remota. La prova su macOS resta da
-    confermare nel repository che ospitera' il workflow.
+    pubblicazione effettuata dalla cartella locale.
   - Con -Wall -Wextra Clang segnala tre possibili usi di epoint non
     inizializzato in variables.c, righe 598, 620 e 637 (esportazione
     etichette). Sono nel codice preesistente, invariato in questa fase.

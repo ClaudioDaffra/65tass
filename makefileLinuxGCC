@@ -7,6 +7,7 @@ OBJS = 64tass.o opcodes.o str.o avl.o my_getopt.o eval.o error.o section.o \
  longjump.o wchar.o math.o arguments.o optimizer.o opt_bit.o labelobj.o \
  errorobj.o macroobj.o mfuncobj.o symbolobj.o anonsymbolobj.o memblocksobj.o \
  foldobj.o main.o console.o encobj.o argvalues.o cycles.o sourcemap.o memcheck.o
+CC = gcc
 LDLIBS = -lm
 LANG = C
 VERSION = 1.60

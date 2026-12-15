@@ -175,7 +175,7 @@ done
 name=cicli/riferimenti
 case "$name" in *"$FILTER"*) dorefs=1 ;; *) dorefs=0 ;; esac
 if [ $dorefs -eq 1 ] && [ "$ASM" = "$ROOT/65tass" ]; then
-    read -r -a compiler <<< "${CC:-cc}"
+    read -r -a compiler <<< "${CC:-gcc}"
     # -I nasconderebbe <stdbool.h> e <inttypes.h> con gli omonimi locali.
     if [ -f "$ROOT/cycles.o" ] && [ -f "$ROOT/opcodes.o" ] &&
        "${compiler[@]}" -iquote "$ROOT" -o "$OUT/cycles_dump" tools/cycles_dump.c "$ROOT/cycles.o" "$ROOT/opcodes.o" &&
