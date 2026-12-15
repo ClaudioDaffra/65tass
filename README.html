@@ -2225,7 +2225,7 @@ screen  <b class="d">.fill</b> <span>1000</span>
 
 <h4>Storing numeric values<a name="data-numeric" href="#data-numeric"></a></h4>
 
-<p>Multi byte numeric data is stored in the little-endian order, which is the
+<p>By default, multi-byte numeric data is stored in little-endian order, the
 natural byte order for 65xx processors. Numeric ranges are enforced depending
 on the directives used. Signed numbers are stored as two's complement.
 
@@ -2236,6 +2236,27 @@ are converted using the current encoding.
 <p>Please note that multi character strings usually don't fit into 8&nbsp;bits
 and therefore the <a href="#d_byte"><code>.byte</code></a> directive is not appropriate for them.
 Use <a href="#d_text"><code>.text</code></a> instead which accepts strings of any length.</p>
+
+<p>65tass also supports big-endian integers. Each value starts with its
+most significant byte. Ranges, signedness and gaps match the corresponding
+little-endian directives. Lists retain their order. Label indexing and
+slicing return numeric values. <code>len()</code> counts elements and
+<code>size()</code> counts bytes. CPU operands, the load address and byte
+selection operators keep their usual meaning.</p>
+
+<table border="0">
+<tr><th>Width<th>Unsigned<th>Signed
+<tr><td>16 bits<td><a name="d_bigword" href="#d_bigword"><code>.bigword</code></a><td><a name="d_bigsint" href="#d_bigsint"><code>.bigsint</code></a>
+<tr><td>24 bits<td><a name="d_biglong" href="#d_biglong"><code>.biglong</code></a><td><a name="d_biglint" href="#d_biglint"><code>.biglint</code></a>
+<tr><td>32 bits<td><a name="d_bigdword" href="#d_bigdword"><code>.bigdword</code></a><td><a name="d_bigdint" href="#d_bigdint"><code>.bigdint</code></a>
+</table>
+<pre>
+table   <b class="k">.bigword</b> <span>$1234</span>, <span>$abcd</span>  <i>; 12 34 ab cd</i>
+        <b class="k">.word</b> table[0]         <i>; 34 12</i>
+        <b class="k">.bigsint</b> -2            <i>; ff fe</i>
+        <b class="k">.biglong</b> <span>$123456</span>       <i>; 12 34 56</i>
+        <b class="k">.bigdword</b> <span>$12345678</span>    <i>; 12 34 56 78</i>
+</pre>
 
 <p>65tass accepts explicit signed and unsigned aliases with exactly the same
 behavior and ranges as their corresponding directives.</p>
@@ -3720,7 +3741,7 @@ routine <b class="d">.addr</b> <u>print</u>
 </pre></dd>
 
 <dt><b>.databank</b> &lt;expression&gt;<a name="d_databank" href="#d_databank"></a>
-<dd>Data bank (absolute) addressing is only used for addresses falling into this 64&nbsp;KiB
+<dd>Data bank (absolute) addressing normally requires an address in this 64&nbsp;KiB
 bank. The default is 0, which means addresses in bank zero.
 
 <p>When data bank is switched off only data bank indexed (,b) addresses create data bank accessing instructions.</p>
@@ -3731,6 +3752,28 @@ bank. The default is 0, which means addresses in bank zero.
         <b class="k">.databank</b> <span>?</span>     <i>;no data bank</i>
         <b>lda</b> <span>$1234</span>       <i>;direct page or long addressing</i>
         <b>lda</b> #<span>$1234</span>,b    <i>;results in $ad, $34, $12</i>
+</pre></dd>
+
+<dt><b>.dbmirror</b> &lt;bank1&gt;, &lt;bank2&gt;, &lt;first&gt;, &lt;last&gt;<a name="d_dbmirror" href="#d_dbmirror"></a>
+<dt><b>.dbmirror</b> ?
+<dd>On the 65816, declare one inclusive range of 16-bit offsets shared by
+two distinct 8-bit data banks. The mapping is symmetric. Each declaration
+replaces the preceding one. A question mark, a CPU selection or a new
+assembly pass clears the range. Mirrors are disabled by default.
+<p>When <code>.databank</code> selects one bank, an unindexed data operand
+in the other may use absolute addressing, including explicit <code>@w</code>.
+Every byte must fit. Describe register widths with <code>.al/.as</code>
+and <code>.xl/.xs</code>. Explicit <code>@l</code> stays long. The declaration
+leaves indexed modes, direct page selection, program-bank checks, labels,
+output layout and hardware unchanged. Only use it for actual shared storage.</p>
+<pre>
+        <b class="k">.cpu</b> "65816"
+        <b class="k">.databank</b> $00
+        <b class="k">.dbmirror</b> $00, $7e, $0000, $1fff
+        <b>lda</b> <span>$7e1234</span>     <i>; ad 34 12</i>
+        <b>lda</b> <span>$7e2000</span>     <i>; af 00 20 7e</i>
+        <b class="k">.dbmirror</b> ?
+        <b>lda</b> <span>$7e1234</span>     <i>; af 34 12 7e</i>
 </pre></dd>
 
 <dt><b>.dpage</b> &lt;expression&gt;<a name="d_dpage" href="#d_dpage"></a>
@@ -5005,6 +5048,9 @@ duplicate what's in the source editor window will be not.</p>
 65tass --macro-caret-diag a.asm
 </pre></dd>
 
+<dt><b>--auto-color-diag</b><a name="o_auto-color-diag" href="#o_auto-color-diag"></a>
+<dd>Restore automatic detection after forcing colors on or off.</dd>
+
 <dt><b>--no-color-diag</b><a name="o_no-color-diag" href="#o_no-color-diag"></a>
 <dd>Suppress coloring of diagnostic output.
 
@@ -5979,7 +6025,7 @@ mantissa big-endian).</dd>
 
 <dl class="dir">
 <dt><b>-h</b>, <b>-?</b>, <b>--help</b><a name="o_help" href="#o_help"></a>
-<dd>Show the command line options and the quick guide to phases 0-9,
+<dd>Show the command line options and the quick guide to phases 0-10,
 including source directives and the regression test command.</dd>
 
 <dt><b>--usage</b><a name="o_usage" href="#o_usage"></a>
@@ -7485,6 +7531,12 @@ already.
 <a href="#d_binary">.binary</a>
 <a href="#d_binclude">.binclude</a>
 <a href="#d_bfor">.bfor</a>
+<a href="#d_bigdint">.bigdint</a>
+<a href="#d_bigdword">.bigdword</a>
+<a href="#d_biglint">.biglint</a>
+<a href="#d_biglong">.biglong</a>
+<a href="#d_bigsint">.bigsint</a>
+<a href="#d_bigword">.bigword</a>
 <a href="#d_block">.block</a>
 <a href="#d_break">.break</a>
 <a href="#d_breakif">.breakif</a>
@@ -7503,6 +7555,7 @@ already.
 <a href="#d_cwarn">.cwarn</a>
 <a href="#d_cycles">.cycles</a>
 <a href="#d_databank">.databank</a>
+<a href="#d_dbmirror">.dbmirror</a>
 <a href="#d_default">.default</a>
 <a href="#d_dint">.dint</a>
 <a href="#d_dpage">.dpage</a>

@@ -1,0 +1,130 @@
+65TASS - FASE 10 (FORMATI E TIPI)
+=================================
+
+Rapporto del 2026-12-15. Base 65tass 1.60.3243+ dopo la Fase 9.
+
+SINTESI
+-------
+Nuove direttive per interi big-endian su tutte le CPU e per il mirroring
+dei banchi dati 65816. Verificate le opzioni esistenti per i colori.
+L'output o65 con rilocazioni rimane condizionato all'uso di un linker
+esterno, come previsto nella roadmap.
+
+1. INTERI BIG-ENDIAN (#28)
+--------------------------
+Le direttive scrivono il byte piu' significativo per primo in ciascun
+elemento, mantenendo l'ordine degli elementi nelle liste.
+
+  bit    senza segno    intervallo         con segno    intervallo
+   16    .bigword       0..65535           .bigsint     -32768..32767
+   24    .biglong       0..16777215        .biglint     -8388608..8388607
+   32    .bigdword      0..4294967295      .bigdint     -2147483648..2147483647
+
+  ./65tass -b -L big.lst -o big.bin examples/formats10/bigendian.asm
+
+  header  .bigword $1234, $abcd   ; 12 34 ab cd
+          .biglong $123456        ; 12 34 56
+          .bigdword $12345678     ; 12 34 56 78
+          .bigsint -2             ; ff fe
+          .biglint -3             ; ff ff fd
+          .bigdint -4             ; ff ff ff fc
+          .word header[0]         ; 34 12
+
+header[0] restituisce $1234. len(header) vale 2 e size(header) vale 4.
+Sono gestiti anche indici negativi, slice, tuple, valori futuri, ?
+e .eor. Il formato riguarda i dati della singola direttiva. Restano
+invariati gli operandi CPU, gli indirizzi di caricamento, le direttive
+esistenti e gli operatori di selezione dei byte.
+
+In 64tass.c il percorso di scrittura interi ordina i byte per elemento.
+codeobj.h e codeobj.c conservano l'ordine nell'etichetta insieme a
+larghezza e segno, anche per la rilettura di numeri negativi.
+
+2. MIRRORING DATI 65816 (#15)
+-----------------------------
+  ./65tass -b -L mirror.lst -o mirror.bin examples/formats10/mirror.asm
+
+          .cpu "65816"
+          .databank $00
+          lda $7e1234                       ; af 34 12 7e
+          .dbmirror $00, $7e, $0000, $1fff
+          lda $7e1234                       ; ad 34 12
+          lda @l $7e1234                    ; af 34 12 7e
+          lda $7e2000                       ; af 00 20 7e
+          .dbmirror ?
+          lda $7e1234                       ; af 34 12 7e
+
+L'esempio presuppone che l'hardware associ gli stessi byte ai due
+banchi nell'intervallo specificato. Il programmatore deve verificare
+questa condizione e descrivere correttamente DBR, M e X. La direttiva
+non modifica la configurazione della macchina.
+
+Un'unica coppia di banchi distinti a 8 bit, intervallo inclusivo di
+offset a 16 bit, relazione simmetrica. Una nuova dichiarazione sostituisce
+la precedente. .dbmirror ?, la selezione della CPU e l'inizio di una
+passata azzerano la dichiarazione. Con .databank ? non viene applicata.
+
+64tass.c legge i parametri. instruction.c e instruction.h applicano la
+regola per gli accessi dati non indicizzati, anche con @w. La larghezza
+del registro impedisce di abbreviare un accesso che supera il limite.
+Restano invariati @l, gli accessi indicizzati, la pagina diretta, i salti,
+i valori dei simboli e la disposizione fisica dei banchi. Il mirroring
+non duplica dati nel file di uscita.
+
+3. COLORI E FORMATO o65
+-----------------------
+#31 era presente dalla Fase 0. --color-diag forza il colore anche su
+un flusso reindirizzato. --no-color-diag lo esclude. --auto-color-diag
+ripristina il rilevamento automatico. I messaggi JSON rimangono puliti.
+Aggiornate le guide -h, -?, --help e --usage in arguments.c.
+
+#29 rimane rinviato. Nel progetto non e' richiesto un linker esterno.
+Non sono stati introdotti un'opzione --o65 o un formato rilocabile.
+Per farlo occorrera' definire il linker destinatario e provare simboli
+importati, esportati e rilocazioni con un collegamento reale.
+
+4. BUILD E PROVE
+----------------
+Confrontati i 61 sorgenti C e le dipendenze in makefileLinuxGCC,
+makefileWindowsCL e makefileWindowsMingw. Aggiunto floatobj.h alla regola
+di 64tass.c in tutti e tre. MinGW usa *.mingw.o per evitare il riuso
+accidentale degli oggetti ELF di Linux. Verificati i checksum degli
+oggetti Linux e di 65tass prima e dopo la build MinGW nella stessa
+cartella. Visual Studio produce *.obj. Entrambi i makefile Windows
+generano 65tass.exe, quindi conviene usare directory distinte per
+conservare i due eseguibili.
+
+  make -f makefileLinuxGCC -j4 CC=gcc test
+  make -f makefileWindowsMingw CC=i686-w64-mingw32-gcc-posix
+  nmake /f makefileWindowsCL
+
+L'ultimo comando richiede un prompt di sviluppo di Visual Studio.
+Per ripetere le sole prove della Fase 10
+
+  python3 -I test/tools/test_phase10.py -v
+  python.exe -I test/tools/test_phase10.py -v
+
+Il test usa l'eseguibile della radice del progetto o il percorso in ASM.
+
+  Ubuntu/WSL, GCC              152 prove superate, 0 fallite
+  Visual Studio, MSVC x64       10 prove Fase 10 superate su Windows
+  MinGW, GCC i686               10 prove Fase 10 superate su Windows
+
+La suite Linux comprende 84 casi di assemblaggio, 4 del runner, 6 di
+memoria, 9 di includeonce, 14 di analisi, 13 incrementali, 12 della
+Fase 9 e 10 della Fase 10. Coperti tutti i selettori CPU, compreso
+--mnone, valori limite, tabella da 3000 elementi, errori JSON, colori,
+mirroring ai confini, cambio CPU, letture e byte degli esempi.
+
+Con MSVC rimangono i 7 avvisi gia' osservati prima della Fase 10.
+Riguardano conversioni e segni in file.c, bytesobj.c, bitsobj.c e
+arguments.c. Nessun nuovo avviso rispetto alla build iniziale.
+
+Verifica aggiuntiva con AddressSanitizer e UndefinedBehaviorSanitizer
+di GCC. Il limite RLIMIT_DATA di circa 2 GiB in main.c impediva ad
+AddressSanitizer di riservare la propria memoria. Omesso quel limite
+solo nella copia temporanea strumentata, 10 prove su 10 superate.
+Il main.c del progetto e il limite delle build normali restano invariati.
+
+Aggiornati NEWS, README.md, README.txt, README.html, 64tass.1, guida
+dei test, roadmap e completamento delle direttive in tools/lsp65.py.

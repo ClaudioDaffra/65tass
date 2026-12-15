@@ -36,7 +36,7 @@ $(TARGET): $(OBJS)
  error.h errors_e.h opcodes.h eval.h oper_e.h values.h section.h avl.h \
  str.h encoding.h file.h variables.h macro.h instruction.h unicode.h \
  listing.h optimizer.h arguments.h ternary.h opt_bit.h longjump.h mem.h \
- unicodedata.h main.h argvalues.h version.h listobj.h obj.h codeobj.h \
+ unicodedata.h main.h argvalues.h version.h listobj.h obj.h codeobj.h floatobj.h \
  strobj.h addressobj.h boolobj.h bytesobj.h intobj.h bitsobj.h \
  functionobj.h namespaceobj.h operobj.h gapobj.h typeobj.h noneobj.h \
  registerobj.h labelobj.h errorobj.h macroobj.h mfuncobj.h memblocksobj.h \
@@ -240,6 +240,7 @@ test: $(TARGET)
 	python3 -I test/tools/test_analysis.py
 	python3 -I test/tools/test_incremental.py
 	python3 -I test/tools/test_phase9.py
+	python3 -I test/tools/test_phase10.py
 
 clean:
 	-$(RM) $(OBJS)

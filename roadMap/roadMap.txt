@@ -517,6 +517,18 @@ Tipo di dato big-endian (#28), mirroring dei banchi 65816 (#15), colori persiste
 sono soluzioni con bytes()[::-1] in test/src/dir/bigendian.asm; #15 e' aperto
 e l'autore suggerisce gli scope.)
 
+STATO (2026-12-15): implementazione e verifiche in roadMap/fase10_rapporto.txt.
+- #28 FATTO. .bigword, .biglong e .bigdword per dati senza segno a
+  16, 24 e 32 bit. .bigsint, .biglint e .bigdint per dati con segno.
+- #15 FATTO per accessi dati 65816 non indicizzati. .dbmirror dichiara
+  un intervallo comune a due banchi. .dbmirror ? lo disattiva.
+- #31 GIA' PRESENTE. Verificati --color-diag, --no-color-diag e
+  --auto-color-diag. Guida e manuali aggiornati.
+- #29 CONDIZIONALE. Nessun linker esterno richiesto dal progetto.
+  Output o65 e rilocazioni rinviati finche' non serve tale integrazione.
+- Esempi in examples/formats10. Prove in test/tools/test_phase10.py.
+  Verificati GCC Linux, Visual Studio e MinGW. Guida rapida alle fasi 0-10.
+
 Fase 11 – Operatori di byte a 32 bit: #<< e #>> (priorità media)
 
 Richiesta dell'utente del 2026-11-18. Estendere a 32 bit la logica lo/hi
@@ -545,7 +557,7 @@ Regole:
   stessi byte di .dword v. I float MBF sono gia' a posto: pf32 costruisce il
   numero in modo che .dword dia l'ordine del BASIC (-1.5pf32 = $0000c081, in
   memoria 81 c0 00 00: <f = esponente $81, >f = $c0, <<f e >>f = mantissa 2
-  e 3). Per dati big-endian (#28) resta bytes()[::-1].
+  e 3). Per gli interi big-endian vedere le direttive della Fase 10.
 - Etichette (verificato il 2026-11-19): un'etichetta vale l'indirizzo
   visto dalla CPU, non quello fisico nel file. Su 4510/45GS02 e' a 16 bit
   (con * = $8001000 e --flat, "dove nop" vale $1000: `dove e dove >> 24

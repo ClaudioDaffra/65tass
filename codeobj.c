@@ -283,6 +283,10 @@ MUST_CHECK Obj *int_from_code(const Code *v1, linepos_t epoint) {
     return result;
 }
 
+static address_t item_width(const Code *code) {
+    return (address_t)((code->dtype < 0 ? -code->dtype : code->dtype) & ~D_BIG_ENDIAN);
+}
+
 static MUST_CHECK Obj *len(oper_t op) {
     address_t s, ln, s2;
     Code *v1 = Code(op->v2);
@@ -299,7 +303,7 @@ static MUST_CHECK Obj *len(oper_t op) {
             if (add_overflow(-(uval_t)v1->offs, v1->size, &s)) goto err;
             if (diagnostics.size_larger) err_msg_size_larger(op->epoint2);
         }
-        ln = (v1->dtype < 0 ? (address_t)-v1->dtype : (address_t)v1->dtype);
+        ln = item_width(v1);
         s2 = s / ln;
         if (s == s2 * ln) {
             return int_from_size(s / ln);
@@ -351,6 +355,7 @@ MUST_CHECK Obj *bytes_from_code(const Code *v1, linepos_t epoint) {
 
 struct code_item_s {
     const Code *v1;
+    bool big_endian;
     address_t offs2;
     ival_t offs0;
     address_t ln2;
@@ -371,8 +376,9 @@ static MUST_CHECK Obj *code_item(const struct code_item_s *ci) {
     offs *= ci->ln2;
     r = -1;
     val = 0;
-    for (i2 = 0; i2 < ci->ln2; i2++, offs++) {
-        r = read_mem(ci->v1->memblocks, ci->v1->memaddr, ci->v1->membp, offs);
+    for (i2 = 0; i2 < ci->ln2; i2++) {
+        address_t index = ci->big_endian ? ci->ln2 - 1 - i2 : i2;
+        r = read_mem(ci->v1->memblocks, ci->v1->memaddr, ci->v1->membp, offs + index);
         if (r < 0) return ref_gap();
         val |= (uval_t)r << (i2 * 8);
     }
@@ -383,11 +389,12 @@ static MUST_CHECK Obj *code_item(const struct code_item_s *ci) {
 }
 
 static bool code_item_prepare(struct code_item_s *ci, const Code *v1, address_t *ln) {
-    address_t ln1, ln2 = (v1->dtype < 0) ? (address_t)-v1->dtype : (address_t)v1->dtype;
+    address_t ln1, ln2 = item_width(v1);
 
     if (ln2 == 0) return true;
 
     ci->ln2 = ln2;
+    ci->big_endian = v1->dtype > D_DWORD || v1->dtype < D_DINT;
     ci->v1 = v1;
 
     if (v1->offs >= 0) {

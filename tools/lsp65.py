@@ -19,7 +19,8 @@ cmp cpx cpy dec dex dey eor inc inx iny jmp jsr lda ldx ldy lsr nop ora pha php
 pla plp rol ror rti rts sbc sec sed sei sta stx sty tax tay tsx txa txs tya""".split())
 DIRECTIVES = """.align .binary .block .byte .cpu .cycles .dsection .endblock
 .endcycles .endif .endmacro .endproc .endsection .error .fill .for .if .include
-.includeonce .logical .macro .proc .section .text .warn .word""".split()
+.includeonce .logical .macro .proc .section .text .warn .word
+.bigword .biglong .bigdword .bigsint .biglint .bigdint .dbmirror""".split()
 TOKEN = re.compile(r'''(?:"(?:[^"]|"")*"|'(?:[^']|'')*'|;.*|\$[\da-fA-F]+|\d\w*|\.\w+)|([^\W\d]\w*)''')
 INCLUDE = re.compile(r'''\.(?:b?include|includeonce)\s+(["'])(.*?)\1''', re.I)
 

@@ -1,4 +1,17 @@
 
+65tass 2026-12-15 (road map phase 10)
+=====================================
+
+new	.bigword, .biglong and .bigdword store unsigned 16, 24 and 32 bit
+	values most significant byte first. .bigsint, .biglint and .bigdint
+	store signed values. Indexing and slicing preserve numeric values.
+new	.dbmirror declares a shared data range in two 65816 banks. It can
+	shorten unindexed data accesses. Use .dbmirror ? to clear the range.
+add	Updated help, editor completion, examples/formats10 and tests.
+	Documented --auto-color-diag alongside the existing color options.
+fix	Track floatobj.h for 64tass.c in all three makefiles. MinGW uses
+	.mingw.o objects so native Linux and Windows builds can coexist.
+
 65tass 2026-12-15 (road map phase 9)
 ====================================
 

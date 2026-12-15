@@ -879,8 +879,8 @@ int init_arguments(int *argc2, char **argv2[]) {
                "        [--error-append=<file>] [--error-json=<file>]\n"
                "        [--error-json-append=<file>] [--no-error-json]\n"
                "        [--quiet] [--no-warn] [--no-caret-diag]\n"
-               "        [--macro-caret-diag] [--no-color-diag] [--color-diag] [--help]\n"
-               "        [--usage] [--version] SOURCES\n");
+               "        [--macro-caret-diag] [--no-color-diag] [--color-diag]\n"
+               "        [--auto-color-diag] [--help] [--usage] [--version] SOURCES\n");
                    return 0;
 
             case 'V':puts("65tass Turbo Assembler Macro V" VERSION);
@@ -915,6 +915,7 @@ int init_arguments(int *argc2, char **argv2[]) {
                "      --macro-caret-diag Source lines in macros only\n"
                "      --no-color-diag    Do not color diagnostics\n"
                "      --color-diag       Always color diagnostics\n"
+               "      --auto-color-diag  Restore automatic diagnostic coloring\n"
                "\n"
                " Diagnostic options:\n"
                "  -Wall                  Enable most diagnostic warnings\n"
@@ -1035,7 +1036,7 @@ int init_arguments(int *argc2, char **argv2[]) {
                "      --no-source-map    Cancel the source map\n"
                "      --no-source-map-vice Cancel the VICE source map\n"
                "\n"
-               " 65tass quick guide (road map phases 0-9):\n"
+               " 65tass quick guide (road map phases 0-10):\n"
                "  0  Version: 65tass --version. CPU examples in test/src/cpu/.\n"
                "  1  Cycles: -L demo.lst --list-cycles. In source: .cycles 16 / .endcycles\n"
                "     Use name .endcycles to capture the minimum and maximum cycles.\n"
@@ -1052,6 +1053,9 @@ int init_arguments(int *argc2, char **argv2[]) {
                "  9  VICE debugger and profiler: python3 tools/vice65.py --help\n"
                "     Editor language server: python3 tools/lsp65.py --help\n"
                "     Example: examples/vice9/main.asm\n"
+               "  10  Big-endian data: .bigword .biglong .bigdword (16/24/32 bits)\n"
+               "      Signed: .bigsint .biglint .bigdint. Example: .bigword $1234\n"
+               "      65816: .dbmirror $00,$7e,$0000,$1fff or .dbmirror ? to clear\n"
                "\n"
                " Floating Point Conversions (Test Tools):\n"
                "  -f32tof40   <number>   Convert a 32-bit float  to 5-byte MBF and print it (C64 BASIC order: exponent, then mantissa Big Endian).\n"

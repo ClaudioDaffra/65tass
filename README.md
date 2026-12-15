@@ -32,8 +32,9 @@ The project provides platform-specific makefiles:
 - `makefileWindowsCL` builds `65tass.exe` natively with Microsoft C (`nmake
   -f makefileWindowsCL`).
 
-The MinGW and MSVC makefiles produce Windows binaries; the MSVC makefile is
-included for native Windows builds.
+The MinGW build uses `.mingw.o` files so it can share a directory with
+the native Linux build. MSVC uses `.obj`. Both Windows builds produce
+`65tass.exe`. Use separate directories to keep both executables.
 
 ### Makefile targets
 
@@ -319,6 +320,35 @@ Send a `launch` request with `entry` set to `start` (the default).
 Set a breakpoint at line 5 and continue. The adapter exposes the current
 CPU frame and registers. For a running local emulator use `--port 6502`
 instead of `--launch x64sc` and send `attach`. This preserves existing RAM.
+
+## Big-endian data and 65816 bank mirrors
+
+The default byte order remains little-endian. The following directives
+write the most significant byte first for each value in a list.
+
+| Width | Unsigned | Signed |
+|---|---|---|
+| 16 bits | `.bigword` | `.bigsint` |
+| 24 bits | `.biglong` | `.biglint` |
+| 32 bits | `.bigdword` | `.bigdint` |
+
+    table   .bigword $1234, $abcd   ; 12 34 ab cd
+            .word table[0]          ; 34 12
+            .bigsint -2             ; ff fe
+
+On the 65816, declare a mirror only when the hardware maps the specified
+range to the same storage in both banks. This example assumes data bank 0.
+
+            .cpu "65816"
+            .databank $00
+            .dbmirror $00, $7e, $0000, $1fff
+            lda $7e1234             ; ad 34 12
+            .dbmirror ?
+            lda $7e1234             ; af 34 12 7e
+
+Only unindexed data accesses can use the mirror. The declaration leaves
+symbol values, jump destinations and output addresses unchanged. See
+[examples/formats10](examples/formats10) and the reference manual.
 
 ## Tests
 

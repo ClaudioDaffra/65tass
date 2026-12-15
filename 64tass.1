@@ -237,6 +237,9 @@ Suppress coloring of diagnostic output.
 \fB\-\-color\-diag\fR
 Force ANSI coloring of diagnostic output.
 .TP 0.5i
+\fB\-\-auto\-color\-diag\fR
+Restore automatic detection of diagnostic colors.
+.TP 0.5i
 \fB\-Wall\fR
 Enable most diagnostic warnings, except those individually disabled. Or with the \(aqno-\(aq prefix disable all except those enabled.
 .TP 0.5i
@@ -550,13 +553,19 @@ Do not write the source map files.
 .SS Other options
 .TP 0.5i
 \fB\-h\fR, \fB\-?\fR, \fB\-\-help\fR
-Show command line options and the quick guide to phases 0 through 9.
+Show command line options and the quick guide to phases 0 through 10.
 .TP 0.5i
 \fB\-\-usage\fR
 Give a short usage message. Prints short help about command line options.
 .TP 0.5i
 \fB\-V\fR, \fB\-\-version\fR
 Print program version.
+.SH "DATA DIRECTIVES"
+Use .bigword, .biglong and .bigdword for big-endian unsigned values
+of 16, 24 and 32 bits. Signed forms are .bigsint, .biglint and .bigdint.
+On the 65816, .dbmirror bank1, bank2, first, last declares a shared
+offset range for unindexed data accesses. Use .dbmirror ? to clear it.
+See examples/formats10 and README.txt.
 .SH "EXTERNAL TOOLS"
 From the source tree, run
 .B python3 tools/vice65.py \-\-help

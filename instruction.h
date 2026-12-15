@@ -40,6 +40,7 @@ extern MUST_CHECK struct Error *err_addressing(uint32_t, linepos_t, int);
 extern bool longaccu, longindex, autosize;
 extern uint32_t dpage;
 extern unsigned int databank;
+extern void set_dbmirror(unsigned int, unsigned int, unsigned int, unsigned int);
 extern bool longbranchasjmp;
 extern bool allowslowbranch;
 #endif

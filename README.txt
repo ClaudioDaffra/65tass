@@ -1825,7 +1825,7 @@ Dumping data
 
 Storing numeric values
 
-Multi byte numeric data is stored in the little-endian order, which is the
+By default, multi-byte numeric data is stored in little-endian order, the
 natural byte order for 65xx processors. Numeric ranges are enforced depending
 on the directives used. Signed numbers are stored as two's complement.
 
@@ -1844,6 +1844,26 @@ have exactly the same behavior and ranges as their corresponding directives:
     .u16  = .word      .s16  = .sint
     .u24  = .long      .s24  = .lint
     .u32  = .dword     .s32  = .dint
+
+65tass big-endian integers
+
+    Width    Unsigned     Signed
+    16 bits  .bigword     .bigsint
+    24 bits  .biglong     .biglint
+    32 bits  .bigdword    .bigdint
+
+These directives store each value most significant byte first. Ranges,
+signedness and gaps match the corresponding little-endian directives.
+Lists retain their order. Indexing and slicing a label return numeric values.
+len() counts elements and size() counts bytes. CPU operands, the load
+address and the byte selection operators keep their usual meaning.
+
+    table   .bigword $1234, $abcd       ; 12 34 ab cd
+            .word table[0]              ; 34 12
+            .bigsint -2                 ; ff fe
+            .biglong $123456            ; 12 34 56
+            .bigdword $12345678         ; 12 34 56 78
+
 .byte <expression>[, <expression>, ...]
     Create bytes from 8 bit unsigned constants (0-255)
 .char <expression>[, <expression>, ...]
@@ -3165,8 +3185,8 @@ routine .addr print
             ldx #$1000
 
 .databank <expression>
-    Data bank (absolute) addressing is only used for addresses falling into
-    this 64 KiB bank. The default is 0, which means addresses in bank zero.
+    Data bank (absolute) addressing normally requires an address in this
+    64 KiB bank. The default is 0, which means addresses in bank zero.
 
     When data bank is switched off only data bank indexed (,b) addresses create
     data bank accessing instructions.
@@ -3176,6 +3196,29 @@ routine .addr print
             .databank ?     ;no data bank
             lda $1234       ;direct page or long addressing
             lda #$1234,b    ;results in $ad, $34, $12
+
+.dbmirror <bank1>, <bank2>, <first>, <last>
+.dbmirror ?
+    On the 65816, declare one inclusive range of 16-bit offsets shared by
+    two distinct 8-bit data banks. The mapping is symmetric. Each declaration
+    replaces the previous one. A question mark, a CPU selection or a new
+    assembly pass clears it. No mirror is enabled by default.
+
+    When .databank selects one of the banks, an unindexed data operand
+    in the other can use absolute addressing, including explicit @w.
+    All bytes of the transfer must fit the declared range. Use .al/.as
+    and .xl/.xs to describe register widths. Explicit @l stays long.
+    The mirror does not affect indexed modes, direct page selection,
+    program-bank checks, labels, output layout or the actual hardware.
+    Only declare ranges known to share storage on the target machine.
+
+            .cpu "65816"
+            .databank $00
+            .dbmirror $00, $7e, $0000, $1fff
+            lda $7e1234     ; ad 34 12
+            lda $7e2000     ; af 00 20 7e
+            .dbmirror ?
+            lda $7e1234     ; af 34 12 7e
 
 .dpage <expression>
     Direct (zero) page addressing is only used for addresses falling into a
@@ -4308,6 +4351,9 @@ default, the others are disabled.
 
     65tass --macro-caret-diag a.asm
 
+--auto-color-diag
+    Restore automatic detection after forcing colors on or off.
+
 --no-color-diag
     Suppress coloring of diagnostic output.
 
@@ -5230,7 +5276,7 @@ like the constants in the BASIC ROM.
 Other options
 
 -h, -?, --help
-    Show the command line options and the quick guide to phases 0-9,
+    Show the command line options and the quick guide to phases 0-10,
     including source directives and the regression test command.
 --usage
     Give a short usage message. Prints short help about command line options.
@@ -6310,9 +6356,10 @@ Appendix
 Assembler directives
 
 .addr .al .align .alignblk .alignind .alignpageind .as .assert .autsiz .bend
-.binary .binclude .bfor .block .break .breakif .brept .bwhile .byte .case .cdef
+.bfor .bigdint .bigdword .biglint .biglong .bigsint .bigword .binary .binclude
+.block .break .breakif .brept .bwhile .byte .case .cdef
 .cerror .char .check .comment .continue .continueif .cpu .cwarn .cycles .databank
-.default .dint .dpage .dsection .dstruct .dunion .dword .edef .elif .else
+.dbmirror .default .dint .dpage .dsection .dstruct .dunion .dword .edef .elif .else
 .elsif .enc .encode .end .endblock .endc .endalignblk .endcomment .endcycles .endencode
 .endf .endfor .endfunction .endif .endlogical .endm .endmacro .endn
 .endnamespace .endp .endpage .endproc .endrept .ends .endsection .endsegment

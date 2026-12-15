@@ -210,6 +210,12 @@ static const char *const command[] = { /* must be sorted, first char is the ID *
     "\x5b" "autsiz",
     "\x3a" "bend",
     "\x63" "bfor",
+    "\x84" "bigdint",
+    "\x81" "bigdword",
+    "\x83" "biglint",
+    "\x80" "biglong",
+    "\x82" "bigsint",
+    "\x7f" "bigword",
     "\x1a" "binary",
     "\x50" "binclude",
     "\x39" "block",
@@ -230,6 +236,7 @@ static const char *const command[] = { /* must be sorted, first char is the ID *
     "\x33" "cwarn",
     "\x7c" "cycles",
     "\x28" "databank",
+    "\x85" "dbmirror",
     "\x55" "default",
     "\x0d" "dint",
     "\x29" "dpage",
@@ -370,7 +377,8 @@ typedef enum Command_types {
     CMD_ENDREPT, CMD_ENDWHILE, CMD_ENCODE, CMD_ENDENCODE, CMD_TDEF,
     CMD_ALIGNBLK, CMD_ENDALIGNBLK, CMD_ALIGNPAGEIND, CMD_ALIGNIND, CMD_FROM,
     CMD_F124, CMD_F168, CMD_F248, CMD_F32, CMD_F88, CMD_CYCLES, CMD_ENDCYCLES,
-    CMD_INCLUDEONCE
+    CMD_INCLUDEONCE, CMD_BIGWORD, CMD_BIGLONG, CMD_BIGDWORD, CMD_BIGSINT,
+    CMD_BIGLINT, CMD_BIGDINT, CMD_DBMIRROR
 } Command_types;
 
 /* --------------------------------------------------------------------------- */
@@ -906,6 +914,7 @@ struct byterecursion_s {
     int prm;
     unsigned int bytes;
     unsigned int fracbits;
+    bool big_endian;
     Byte_formats format;
 };
 
@@ -1040,6 +1049,9 @@ static void byterecursion(struct byterecursion_s *brec, Obj *val) {
                                 case CMD_BYTE:  txt = ".char"; break;
                                 case CMD_LONG:  txt = ".lint"; break;
                                 case CMD_DWORD: txt = ".dint"; break;
+                                case CMD_BIGWORD: txt = ".bigsint"; break;
+                                case CMD_BIGLONG: txt = ".biglint"; break;
+                                case CMD_BIGDWORD: txt = ".bigdint"; break;
                                 default:
                                 case CMD_WORD:  txt = ".sint"; break;
                                 }
@@ -1067,7 +1079,8 @@ static void byterecursion(struct byterecursion_s *brec, Obj *val) {
         {
             unsigned int byte;
             for (byte = 0; byte < brec->bytes; byte++) {
-                brec->buff[brec->p++] = (uint8_t)(ch2 >> (8 * byte));
+                unsigned int index = brec->big_endian ? brec->bytes - 1 - byte : byte;
+                brec->buff[brec->p++] = (uint8_t)(ch2 >> (8 * index));
             }
         }
         if (iter.data == NULL) return;
@@ -4497,6 +4510,12 @@ MUST_CHECK Obj *compile(void)
             case CMD_LONG: /* .long */
             case CMD_DINT: /* .dint */
             case CMD_DWORD: /* .dword */
+            case CMD_BIGWORD:
+            case CMD_BIGLONG:
+            case CMD_BIGDWORD:
+            case CMD_BIGSINT:
+            case CMD_BIGLINT:
+            case CMD_BIGDINT:
             case CMD_F124: /* .f124 */
             case CMD_F168: /* .f168 */
             case CMD_F248: /* .f248 */
@@ -4570,39 +4589,24 @@ MUST_CHECK Obj *compile(void)
                         argcount_t ln;
                         struct values_s *vs;
                         struct byterecursion_s brec;
-                        if (newlabel != NULL && newlabel->value->obj == CODE_OBJ) {
-                            signed char dtype;
-                            switch (prm) {
-                            case CMD_F248:
-                            case CMD_DINT: dtype = D_DINT;break;
-                            case CMD_F168:
-                            case CMD_LINT: dtype = D_LINT;break;
-                            case CMD_F124:
-                            case CMD_F88:
-                            case CMD_SINT: dtype = D_SINT;break;
-                            case CMD_CHAR: dtype = D_CHAR;break;
-                            default:
-                            case CMD_BYTE: dtype = D_BYTE;break;
-                            case CMD_RTA:
-                            case CMD_ADDR:
-                            case CMD_WORD: dtype = D_WORD;break;
-                            case CMD_LONG: dtype = D_LONG;break;
-                            case CMD_F32:
-                            case CMD_DWORD: dtype = D_DWORD;break;
-                            }
-                            Code(newlabel->value)->dtype = dtype;
-                        }
                         if (here() == 0 || here() == ';') { err_msg_argnum(0, 1, 0, &epoint); goto breakerr; }
                         brec.format = BYTE_FORMAT_INTEGER;
                         brec.fracbits = 0;
+                        brec.big_endian = prm >= CMD_BIGWORD && prm <= CMD_BIGDINT;
                         switch (prm) {
                         case CMD_CHAR: brec.bits = -8; break;
+                        case CMD_BIGSINT:
                         case CMD_SINT: brec.bits = -16; break;
+                        case CMD_BIGLINT:
                         case CMD_LINT: brec.bits = -24; break;
+                        case CMD_BIGDINT:
                         case CMD_DINT: brec.bits = -32; break;
                         case CMD_BYTE: brec.bits = 8; break;
+                        case CMD_BIGWORD:
                         default: brec.bits = 16; break;
+                        case CMD_BIGLONG:
                         case CMD_LONG: brec.bits = 24; break;
+                        case CMD_BIGDWORD:
                         case CMD_DWORD: brec.bits = 32; break;
                         case CMD_F124:
                             brec.bits = -16;
@@ -4630,6 +4634,10 @@ MUST_CHECK Obj *compile(void)
                             break;
                         }
                         brec.bytes = (unsigned int)abs(brec.bits) / 8;
+                        if (newlabel != NULL && newlabel->value->obj == CODE_OBJ) {
+                            int dtype = (int)brec.bytes | (brec.big_endian ? D_BIG_ENDIAN : 0);
+                            Code(newlabel->value)->dtype = (signed char)(brec.bits < 0 ? -dtype : dtype);
+                        }
                         if (!get_exp(0, 0, 0, NULL)) goto breakerr;
                         brec.p = 0;
                         brec.gaps = 0;
@@ -4900,6 +4908,40 @@ MUST_CHECK Obj *compile(void)
                     strength++;
                     if (strength == 0) err_msg2(ERROR_WEAKRECURSION, NULL, &epoint);
                 } else new_waitfor(W_WEAK, &epoint);
+                break;
+            case CMD_DBMIRROR: if ((waitfor->skip & 1) != 0)
+                { /* .dbmirror bank1, bank2, first, last or .dbmirror ? */
+                    struct values_s *vs;
+                    argcount_t count;
+                    uval_t a, b, first, last;
+                    listing_line(epoint.pos);
+                    if (current_cpu != &w65816) {
+                        err_msg2(ERROR______EXPECTED, "65816 CPU", &epoint);
+                        goto breakerr;
+                    }
+                    if (!get_exp(0, 1, 4, &epoint)) goto breakerr;
+                    count = get_val_remaining();
+                    vs = get_val();
+                    if (count == 1 && vs->val == gap_value) {
+                        set_dbmirror(0, 0, 0, 0);
+                        break;
+                    }
+                    if (count != 4) {
+                        err_msg_argnum(count, 4, 4, &epoint);
+                        goto breakerr;
+                    }
+                    if (touval2(vs, &a, 8) || touval2(vs + 1, &b, 8)
+                            || touval2(vs + 2, &first, 16) || touval2(vs + 3, &last, 16)) goto breakerr;
+                    if (a == b) {
+                        err_msg2(ERROR______EXPECTED, "a different bank", &vs[1].epoint);
+                        goto breakerr;
+                    }
+                    if (first > last) {
+                        err_msg2(ERROR______EXPECTED, "an ascending mirror range", &vs[3].epoint);
+                        goto breakerr;
+                    }
+                    set_dbmirror(a, b, first, last);
+                }
                 break;
             case CMD_SEED:
             case CMD_DATABANK:

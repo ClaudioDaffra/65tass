@@ -47,8 +47,38 @@ static unsigned int last_mnem;
 bool longaccu, longindex, autosize; /* hack */
 uint32_t dpage;
 unsigned int databank;
+static unsigned int mirror_a, mirror_b, mirror_first, mirror_last;
 bool longbranchasjmp;
 bool allowslowbranch;
+
+void set_dbmirror(unsigned int a, unsigned int b, unsigned int first, unsigned int last) {
+    mirror_a = a;
+    mirror_b = b;
+    mirror_first = first;
+    mirror_last = last;
+}
+
+/* A mirror is an explicit statement about physical memory. It never
+   changes a symbol, an output address or the program bank. */
+static bool in_databank(uval_t addr, Opr_types opr, uint8_t absolute_opcode) {
+    unsigned int bank = (addr & all_mem) >> 16;
+    unsigned int offset = addr & 0xffff;
+    if (databank == bank) return true;
+    if (opr != OPR_ZP || mirror_a == mirror_b || current_cpu != &w65816) return false;
+    if (offset < mirror_first || offset > mirror_last) return false;
+    /* A word transfer must not straddle the end of the declared range. */
+    if (offset == mirror_last) {
+        switch (absolute_opcode) {
+        case 0x8c: case 0x8e: case 0xac: case 0xae: case 0xcc: case 0xec:
+            if (longindex) return false; /* sty, stx, ldy, ldx, cpy, cpx */
+            break;
+        default:
+            if (longaccu) return false;
+        }
+    }
+    return (databank == mirror_a && bank == mirror_b)
+        || (databank == mirror_b && bank == mirror_a);
+}
 
 int lookup_opcode(const uint8_t *s) {
     int32_t s4;
@@ -69,6 +99,7 @@ int lookup_opcode(const uint8_t *s) {
 }
 
 void select_opcodes(const struct cpu_s *cpumode) {
+    set_dbmirror(0, 0, 0, 0);
     last_mnem = cpumode->opcodes;
     mnemonic = cpumode->mnemonic;
     opcode = cpumode->opcode;
@@ -1331,7 +1362,7 @@ retry:
                     uval3 = (opr == OPR_ZP || opcode == c65el02.opcode || opcode == w65816.opcode) ? (uval & all_mem) : uval2;
                     if (diagnostics.altmode) {
                         if (uval3 <= 0xffff && dpage <= 0xffff && (uint16_t)(uval3 - dpage) <= 0xff) w = 0;
-                        else if (databank == ((uval & all_mem) >> 16) || adrgen != AG_DB3) w = 1;
+                        else if (in_databank(uval, opr, cnmemonic[OPR_ADDR]) || adrgen != AG_DB3) w = 1;
                         else w = 2;
                     }
 
@@ -1353,7 +1384,7 @@ retry:
                         } else {
                             if (adr > 0xff) err_msg_dpage_wrap(epoint2);
                         }
-                    } else if (is_amode(amode, ADR_ADDR) && databank == ((uval & all_mem) >> 16)) {
+                    } else if (is_amode(amode, ADR_ADDR) && in_databank(uval, opr, cnmemonic[OPR_ADDR])) {
                         if (w != 3 && w != 1) err_msg_address_mismatch(opr-1, opr-w, epoint2);
                         adr = uval; w = 1;
                         if ((uval & all_mem) != uval) err_msg_addr_wrap(epoint2);
@@ -1396,7 +1427,7 @@ retry:
                     if (!is_amode(amode, ADR_ADDR)) goto adrsize;
                     uval &= all_mem;
                     adr = uval;
-                    if (databank != (uval >> 16)) err_msg2(ERROR__NOT_DATABANK, val2, epoint2);
+                    if (!in_databank(uval, opr, cnmemonic[OPR_ADDR])) err_msg2(ERROR__NOT_DATABANK, val2, epoint2);
                     else if ((uval & all_mem) != uval) err_msg_addr_wrap(epoint2);
                     break;
                 case 2:
