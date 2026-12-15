@@ -1,0 +1,31 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/once/scope.asm
+
+.2000                                               lib
+
+;******  Processing file: src/once/inc/sub/left.inc
+
+
+;******  Processing file: src/once/inc/sub/../helper.inc
+
+.2000    a9 2a                    lda #$2a          helper  lda #$2a                ;@ a9 2a /2
+.2002    60                       rts                       rts                     ;@ 60 /1
+
+;******  Return to file: src/once/inc/sub/left.inc
+
+>2003    aa                                                 .byte $aa
+
+;******  Return to file: src/once/scope.asm
+
+
+;******  Processing file: src/once/inc/nested.inc
+
+>2004    bb                                                 .byte $bb
+
+;******  Return to file: src/once/scope.asm
+
+.2005    20 00 20                 jsr $2000                 jsr lib.helper          ;@ 20 00 20 /3
+.2008    60                       rts                       rts                     ;@ 60 /1
+
+;******  End of listing

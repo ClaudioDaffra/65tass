@@ -2810,6 +2810,28 @@ directory separator and use lower/uppercase consistently in file names!
 
 .include <filename>
     Include source file here.
+.includeonce <filename>
+    Include the source in the current scope only if it has not already
+    been entered in this assembly pass. All input files share the guard.
+    The first inclusion determines where the symbols are defined. A skipped
+    inclusion emits no bytes and does not import symbols into another scope.
+
+    The search follows .include, including -I. On Linux, paths to the same
+    file count as one, including symbolic and hard links. If a file identity
+    is unavailable, the assembler compares the resolved path strings.
+
+    A source entered from the command line, .include or .binclude counts.
+    These forms still process the file every time they are requested.
+    Reading data with .binary does not count. Inactive branches have no
+    effect. The guard is set before processing the file, so a recursive
+    .includeonce is skipped. It resets on each pass, including the listing
+    and source map pass.
+
+            jsr helper
+            rts
+            .includeonce "inc/helper.inc"
+            .includeonce "./inc/helper.inc"   ;already included
+
 .binclude <filename>
     Include source file here in it's local block. If the directive is prefixed
     with a label then all labels are local and are accessible through that
@@ -5054,7 +5076,7 @@ Assembly listing
               of the macro body.
     callers   where it was called from, nearest first, up to the source file
               on the command line: `m' is a macro, structure or function
-              call (.dstruct too), `i' is an .include or .binclude.
+              call (.dstruct too), `i' is .include, .includeonce or .binclude.
 
     In the example above $1004 is line 3 (in a macro), called by line 8 (in
     another macro), called by line 12.
@@ -6130,8 +6152,9 @@ Assembler directives
 .endnamespace .endp .endpage .endproc .endrept .ends .endsection .endsegment
 .endstruct .endswitch .endu .endunion .endv .endvirtual .endweak .endwhile
 .endwith .eor .error .f32 .f88 .f124 .f168 .f248 .fi .fill .for .from .function
-.goto .here .hidemac .if .ifeq .ifmi .ifne .ifpl .include .lbl .lint .logical .long
-.macro .mansiz .namespace .next .null .offs .option .page .pend .proc .proff .pron
+.goto .here .hidemac .if .ifeq .ifmi .ifne .ifpl .include .includeonce .lbl .lint
+.logical .long .macro .mansiz .namespace .next .null .offs .option .page .pend
+.proc .proff .pron
 .ptext .rept .rta .s8 .s16 .s24 .s32 .section .seed .segment .send .sfunction .shift
 .shiftl .showmac .sint .struct .switch .tdef .text .u8 .u16 .u24 .u32 .union .var
 .virtual .warn .weak .while .with .word .xl .xs

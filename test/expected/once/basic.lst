@@ -1,0 +1,16 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/once/basic.asm
+
+.1000    20 04 10                 jsr $1004                 jsr helper              ;@ 20 04 10 /3
+.1003    60                       rts                       rts                     ;@ 60 /1
+
+;******  Processing file: src/once/inc/helper.inc
+
+.1004    a9 2a                    lda #$2a          helper  lda #$2a                ;@ a9 2a /2
+.1006    60                       rts                       rts                     ;@ 60 /1
+
+;******  Return to file: src/once/basic.asm
+
+
+;******  End of listing

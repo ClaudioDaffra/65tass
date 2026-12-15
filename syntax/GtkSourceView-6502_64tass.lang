@@ -190,7 +190,7 @@
     </context>
 
     <context id="preprocessor-include" end-at-line-end="true">
-      <start>\.b?include(\s|(?=;)|$)</start>
+      <start>\.(b?include|includeonce)(\s|(?=;)|$)</start>
       <include>
         <context sub-pattern="0" where="start" style-ref="preprocessor"/>
         <context ref="miscparam"/>

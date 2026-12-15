@@ -1,4 +1,4 @@
-65TASS - SUITE DI TEST (Fasi 0-5 della road map)
+65TASS - SUITE DI TEST (Fasi 0-6 della road map)
 ===============================================
 
 Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
@@ -17,6 +17,8 @@ COME SI USA (dalla radice del progetto, anche in WSL)
   bash test/run_tests.sh layout/        i quattro esempi della Fase 4
   bash test/run_tests.sh memory/        gli otto esempi della Fase 5
   python3 -I test/tools/test_memory.py  banking, MAP, sezioni e opzioni
+  bash test/run_tests.sh once/          i cinque esempi della Fase 6
+  python3 -I test/tools/test_includeonce.py  percorsi, scope e compatibilita'
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
@@ -31,7 +33,7 @@ CARTELLE
               45gs02. 4510.asm ha tutti i 256 opcode nell'ordine della
               tabella della C65 System Specification; 65ce02.asm e' generato
               da 4510.asm (senza MAP e EOM); 6502.asm ha tutti i 151 opcode.
-  src/dir/    direttive: include once (#24), .assert/.check, big-endian
+  src/dir/    direttive: guardia manuale (#24), .assert/.check, big-endian
               (#28), .option e -B (#30), aggiunte di 65tass (.f88, pf32,
               .u8...), operatori < > ` sui valori bytes (bug corretto).
               inc/ contiene i file inclusi.
@@ -61,6 +63,8 @@ CARTELLE
               diverso da quello di uscita), empty (.virtual e riserve).
   src/memory/ Fase 5, --check-c64 e --check-c65. Verifica gli avvisi,
               gli errori con -Werror=memory e la diagnostica JSON.
+  src/once/   Fase 6, .includeonce. Controlla byte, listing, source map,
+              scope, macro, inclusioni circolari ed errori in JSON.
   ref/        fonti indipendenti per i cicli:
                 nmos_cycles_cd65.txt  tutti i 256 opcode NMOS, estratti dalla
                                       tabella di cd65 (illegali verificati
@@ -175,6 +179,24 @@ CONTROLLO DELLA MEMORIA (FASE 5)
   test_memory.py verifica tutte le otto configurazioni del C64 senza
   cartuccia, i singoli blocchi MAP, il filtro --output-section e gli
   errori delle opzioni. Lo esegue anche make -f makefileLinuxGCC test.
+
+INCLUSIONE UNICA (FASE 6)
+  Dalla radice del progetto
+    ./65tass -b -o demo.bin test/src/once/basic.asm
+    od -An -tx1 demo.bin
+
+  Il risultato e' 20 04 10 60 a9 2a 60. La routine helper inizia a $1004
+  e compare una volta sola. La seconda e la terza .includeonce non
+  producono altri byte. In scope.asm il nome resta lib.helper.
+  conditional.asm prova un ramo inattivo e due chiamate della stessa
+  macro. cycle.asm include il file principale e il file gia' in corso.
+  missing.asm deve fallire con un errore sul file mancante.
+
+  test_includeonce.py crea file temporanei anche con spazi nel percorso,
+  link simbolici e fisici. Prova -I, -M, piu' sorgenti, etichette,
+  .binary e le inclusioni classiche. Lo esegue anche il target test.
+  dir/include_once.asm continua a provare la guardia manuale del ticket
+  #24. err/include_twice.asm verifica l'errore di doppia definizione.
 
 PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   python3 -I test/tools/test_runner.py

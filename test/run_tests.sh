@@ -1,5 +1,5 @@
 #!/bin/bash
-# Suite di test di 65tass (Fasi 0-4 della road map).
+# Suite di test di 65tass (Fasi 0-6 della road map).
 #
 # Uso:  test/run_tests.sh [--update] [--keep] [--asm <assemblatore>] [filtro]
 #   --update   riscrive i file attesi in test/expected (solo dopo un controllo!)

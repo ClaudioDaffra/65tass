@@ -3333,6 +3333,28 @@ in file names!</p>
 <dl class="dir">
 <dt><b>.include</b> &lt;filename&gt;<a name="d_include" href="#d_include"></a>
 <dd>Include source file here.</dd>
+<dt><b>.includeonce</b> &lt;filename&gt;<a name="d_includeonce" href="#d_includeonce"></a>
+<dd>Include the source in the current scope only if it has not already
+been entered in this assembly pass. All input files share the guard.
+The first inclusion determines where the symbols are defined. A skipped
+inclusion emits no bytes and does not import symbols into another scope.
+
+<p>The search follows <code>.include</code>, including <code>-I</code>. On Linux,
+paths to the same file count as one, including symbolic and hard links.
+If a file identity is unavailable, the assembler compares the resolved path strings.</p>
+
+<p>A source entered from the command line, <code>.include</code> or
+<code>.binclude</code> counts. These forms still process the file every time
+they are requested. Reading data with <code>.binary</code> does not count.
+Inactive branches have no effect. The guard is set before processing the file,
+so a recursive <code>.includeonce</code> is skipped. It resets on each pass,
+including the listing and source map pass.</p>
+<pre>
+        <b>jsr</b> <u>helper</u>
+        <b>rts</b>
+        <b class="k">.includeonce</b> <span class="s">"inc/helper.inc"</span>
+        <b class="k">.includeonce</b> <span class="s">"./inc/helper.inc"</span>   <i>;already included</i>
+</pre></dd>
 <dt><b>.binclude</b> &lt;filename&gt;<a name="d_binclude" href="#d_binclude"></a>
 <dd>Include source file here in it's local block. If the directive is prefixed
 with a label then all labels are local and are accessible through that label
@@ -5804,7 +5826,7 @@ files (the names as in the diagnostic messages). Every other record is:</p>
 <dt><code>offset</code><dd>compile offset of the first byte in hexadecimal, as the ;Offset column of the listing</dd>
 <dt><code>length</code><dd>number of bytes in decimal</dd>
 <dt><code>file:line</code><dd>the line which produced the bytes. In a macro this is the line of the macro body.</dd>
-<dt>callers<dd>where it was called from, nearest first, up to the source file on the command line: <q><code>m</code></q> is a macro, structure or function call (<code>.dstruct</code> too), <q><code>i</code></q> is an <code>.include</code> or <code>.binclude</code>.</dd>
+<dt>callers<dd>where it was called from, nearest first, up to the source file on the command line: <q><code>m</code></q> is a macro, structure or function call (<code>.dstruct</code> too), <q><code>i</code></q> is <code>.include</code>, <code>.includeonce</code> or <code>.binclude</code>.</dd>
 </dl>
 
 <p>In the example above $1004 is line 3 (in a macro), called by line 8 (in another macro), called by line 12.</p>
@@ -7385,6 +7407,7 @@ already.
 <a href="#d_ifne">.ifne</a>
 <a href="#d_ifpl">.ifpl</a>
 <a href="#d_include">.include</a>
+<a href="#d_includeonce">.includeonce</a>
 <a href="#d_lbl">.lbl</a>
 <a href="#d_lint">.lint</a>
 <a href="#d_logical">.logical</a>

@@ -22,39 +22,26 @@ import sys
 
 ANN = re.compile(r';@\s*((?:[0-9a-fA-F]{2}\s+)*)/(\d+)(?:\s+~(\S+))?')
 LST = re.compile(r'^[.>](?P<addr>[0-9a-fA-F]+)\t(?P<hex>[0-9a-f ]*[0-9a-f])\t')
-INC = re.compile(r'^\s*\.include\s+"([^"]+)"', re.I)
+INC = re.compile(r'^\s*\.include(once)?\s+"([^"]+)"', re.I)
 TOT = re.compile(r';=cycles\s+(.*\S)')
 LTOT = re.compile(r'^;\*{6}  Cycles: (.*\S)')
 TAB = 8
 
 
-def totals_in_source(path):
-    """Totali attesi (;=cycles) nel sorgente e nei file inclusi, in ordine."""
-    out = []
+def source_lines(path, seen, once=False):
+    """Espande le inclusioni letterali dei test, anche i cicli protetti."""
+    stat = os.stat(path)
+    key = stat.st_dev, stat.st_ino
+    if once and key in seen:
+        return
+    seen.add(key)
     with open(path, encoding='utf-8') as f:
         for line in f:
-            m = TOT.search(line)
-            if m:
-                out.append(m.group(1))
+            yield line
             m = INC.match(line)
             if m:
-                out.extend(totals_in_source(
-                    os.path.join(os.path.dirname(path), m.group(1))))
-    return out
-
-
-def annotations_in_source(path):
-    """Righe annotate nel sorgente e nei file che include."""
-    count = 0
-    with open(path, encoding='utf-8') as f:
-        for line in f:
-            if ANN.search(line):
-                count += 1
-            m = INC.match(line)
-            if m:
-                count += annotations_in_source(
-                    os.path.join(os.path.dirname(path), m.group(1)))
-    return count
+                child = os.path.join(os.path.dirname(path), m.group(2))
+                yield from source_lines(child, seen, bool(m.group(1)))
 
 
 ADDR = re.compile(r'^[.>](?P<addr>[0-9a-fA-F]+)')
@@ -153,11 +140,17 @@ def check(src, lst):
                    ann.group(3), c[3]]
     if pending is not None:
         close(pending)
-    expected = annotations_in_source(src)
+    expected = 0
+    want = []
+    for line in source_lines(src, set()):
+        if ANN.search(line):
+            expected += 1
+        m = TOT.search(line)
+        if m:
+            want.append(m.group(1))
     if found != expected:
         errors.append('%s: %d righe annotate nel sorgente, %d nel listing'
                       % (src, expected, found))
-    want = totals_in_source(src)
     if want:
         got = [m.group(1) for m in (LTOT.match(l) for l in lines) if m]
         if got != want:

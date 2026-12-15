@@ -1,4 +1,15 @@
 
+65tass 2026-12-15 (road map phase 6)
+====================================
+
+new	.includeonce "file.inc" assembles a source once per pass across
+	all input files. The first inclusion determines the scope. Uses
+	the same search path as .include and recognizes links on Linux.
+	Earlier .include and .binclude directives count. Both continue
+	to process the source each time. Reading with .binary does not count.
+add	Examples in test/src/once and tests for aliases, dependencies,
+	recursion, multiple inputs and scope in test/tools/test_includeonce.py.
+
 65tass 2026-12-15
 =================
 

@@ -1,0 +1,9 @@
+; 65tass source map, format 1
+; F <number> <file name>
+; <address> <offset> <length> <file>:<line> [<m|i><file>:<line> ...]
+F 1 src/once/basic.asm
+F 2 src/once/inc/helper.inc
+1000 1000 3 1:4
+1003 1003 1 1:5
+1004 1004 2 2:1 i1:6
+1006 1006 1 2:2 i1:6

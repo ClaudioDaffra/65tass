@@ -1,0 +1,6 @@
+al 2000 .helper_1
+al 2002 .helper_2
+al 2003 .left_2
+al 2004 .nested_2
+al 2005 .scope_8
+al 2008 .scope_9

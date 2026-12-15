@@ -198,6 +198,25 @@ Use `-Werror=memory` to stop the build on a conflict, `-Wno-memory` to keep
 only the extended map or `--no-check-memory` to cancel the check.
 See README.txt for the memory model and its limits.
 
+## Include a source file once
+
+Use `.includeonce` when several parts of a program need the same definitions
+or routine. The following example emits one copy of `helper` at `$1004`.
+
+    * = $1000
+    jsr helper
+    rts
+    .includeonce "inc/helper.inc"
+    .includeonce "./inc/helper.inc"
+
+The first inclusion determines the scope. The guard applies across all
+input files in each assembly pass. An earlier `.include` or `.binclude`
+also counts. Use those directives to request another copy explicitly.
+Relative paths and `-I` work as for `.include`.
+
+    ./65tass -b -o demo.bin test/src/once/basic.asm
+    bash test/run_tests.sh once/
+
 ## Tests
 
 `test/` holds a regression suite: one source per CPU (all 256 opcodes for the

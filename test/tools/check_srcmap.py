@@ -11,8 +11,8 @@ la source map scrive offset, lunghezza e file:riga. Qui si verifica che:
     ;Source (spazi normalizzati; i parametri delle macro \\1 \\nome @1
     valgono qualsiasi testo);
   - i chiamanti "m" siano righe che chiamano una macro (# o . davanti a un
-    nome, o una .dstruct/.dunion) e i chiamanti "i" righe .include o
-    .binclude;
+    nome, o una .dstruct/.dunion) e i chiamanti "i" righe .include,
+    .includeonce o .binclude;
   - ogni riga del listing con byte abbia il suo record, tranne quelle con
     ";nomap" nel sorgente (.virtual, definizioni di .struct, che non vanno
     nell'output).
@@ -29,7 +29,7 @@ REC = re.compile(r'^(?P<addr>[0-9a-f]+) (?P<off>[0-9a-f]+) (?P<len>\d+) '
                  r'(?P<file>\d+):(?P<line>\d+)(?P<callers>(?: [mi]\d+:\d+)*)$')
 CALLER = re.compile(r' (?P<kind>[mi])(?P<file>\d+):(?P<line>\d+)')
 PARAM = re.compile(r'\\\\(?:\d|[A-Za-z_]\w*|\{[^}]*\})|@\d')
-INCLUDE = re.compile(r'^\s*(?:[A-Za-z_]\w*\s+)?\.b?include\b', re.I)
+INCLUDE = re.compile(r'^\s*(?:[A-Za-z_]\w*\s+)?\.(?:b?include|includeonce)\b', re.I)
 MCALL = re.compile(r'(?:^|\s)(?:#\w|\.\w+\s*$|\.\w+\s+[^;]|\.dstruct\b|\.dunion\b)', re.I)
 
 

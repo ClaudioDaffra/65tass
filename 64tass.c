@@ -294,6 +294,7 @@ static const char *const command[] = { /* must be sorted, first char is the ID *
     "\x2e" "ifne",
     "\x30" "ifpl",
     "\x19" "include",
+    "\x7e" "includeonce",
     "\x43" "lbl",
     "\x0b" "lint",
     "\x1f" "logical",
@@ -366,7 +367,8 @@ typedef enum Command_types {
     CMD_WITH, CMD_ENDWITH, CMD_ENDMACRO, CMD_ENDSEGMENT, CMD_ENDFOR,
     CMD_ENDREPT, CMD_ENDWHILE, CMD_ENCODE, CMD_ENDENCODE, CMD_TDEF,
     CMD_ALIGNBLK, CMD_ENDALIGNBLK, CMD_ALIGNPAGEIND, CMD_ALIGNIND, CMD_FROM,
-    CMD_F124, CMD_F168, CMD_F248, CMD_F32, CMD_F88, CMD_CYCLES, CMD_ENDCYCLES
+    CMD_F124, CMD_F168, CMD_F248, CMD_F32, CMD_F88, CMD_CYCLES, CMD_ENDCYCLES,
+    CMD_INCLUDEONCE
 } Command_types;
 
 /* --------------------------------------------------------------------------- */
@@ -5417,8 +5419,9 @@ MUST_CHECK Obj *compile(void)
                 waitfor->skip = 0;
                 break;
             case CMD_INCLUDE:
+            case CMD_INCLUDEONCE:
             case CMD_BINCLUDE: if ((waitfor->skip & 1) != 0)
-                { /* .include, .binclude */
+                { /* .include, .includeonce, .binclude */
                     struct file_s *f = NULL;
                     struct values_s *vs;
                     str_t filename;
@@ -5428,10 +5431,14 @@ MUST_CHECK Obj *compile(void)
                     vs = get_val();
                     if (!tostr(vs, &filename)) {
                         if (filename.len == 0) err_msg2(ERROR__EMPTY_STRING, NULL, &vs->epoint);
-                        else f = file_open(&filename, current_file_list, FILE_OPEN_SOURCE, &vs->epoint);
+                        else f = file_open(&filename, current_file_list,
+                            prm == CMD_INCLUDEONCE ? FILE_OPEN_SOURCE_ONCE : FILE_OPEN_SOURCE, &vs->epoint);
                     }
                     if (here() != 0 && here() != ';') err_msg(ERROR_EXTRA_CHAR_OL,NULL);
 
+                    /* Mark before descending, including for a guarded cycle.
+                       A skipped directive still defines a zero-sized label. */
+                    if (f != NULL && file_mark_source(f) && prm == CMD_INCLUDEONCE) goto breakerr;
                     if (newlabel != NULL) {
                         if (f == NULL || f->open) {
                             if (newlabel->value->obj == CODE_OBJ || newlabel->value == none_value) {
@@ -6110,6 +6117,7 @@ static void one_pass(int argc, char **argv, int opts) {
         cfile = file_open(&filename, NULL, dash_name(argv[i]) ? FILE_OPEN_STDIN : FILE_OPEN_SOURCE, &nopoint);
         if (cfile != NULL) {
             cfile->cmdline = true;
+            file_mark_source(cfile);
             cfile->open = true;
             enterfile(cfile, &nopoint);
             listing_file(";******  Processing input file: ", cfile);

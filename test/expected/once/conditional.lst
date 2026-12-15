@@ -1,0 +1,15 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/once/conditional.asm
+
+
+;******  Processing file: src/once/inc/helper.inc
+
+.3000    a9 2a                    lda #$2a          helper  lda #$2a                ;@ a9 2a /2
+.3002    60                       rts                       rts                     ;@ 60 /1
+
+;******  Return to file: src/once/conditional.asm
+
+.3003    60                       rts                       rts                     ;@ 60 /1
+
+;******  End of listing

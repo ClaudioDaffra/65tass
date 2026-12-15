@@ -231,6 +231,7 @@ test: $(TARGET)
 	CC="$(CC)" bash test/run_tests.sh
 	python3 -I test/tools/test_runner.py
 	python3 -I test/tools/test_memory.py
+	python3 -I test/tools/test_includeonce.py
 
 clean:
 	-$(RM) $(OBJS)

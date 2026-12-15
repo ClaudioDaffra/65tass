@@ -1,0 +1,142 @@
+65TASS - FASE 6 (INCLUDE ONCE, TICKET #24)
+==========================================
+
+Rapporto del 2026-12-15. Base 65tass 1.60.3243+ dopo la Fase 5.
+
+SINTESI
+-------
+La nuova direttiva .includeonce "file.inc" assembla un sorgente una
+sola volta per passata. Si scrive nel sorgente, senza opzioni aggiuntive.
+Il controllo e' nativo in 65tass. Le direttive .include e .binclude
+mantengono il comportamento precedente.
+
+Il controllo del manuale ha confermato il risultato della Fase 0.
+Prima si poteva usare la guardia manuale con :?= e .if del ticket #24.
+L'esempio test/src/dir/include_once.asm continua a funzionare.
+
+
+1. ESEMPI DALLA RADICE DEL PROGETTO
+-----------------------------------
+  make -f makefileLinuxGCC
+  ./65tass -b -o demo.bin test/src/once/basic.asm
+  od -An -tx1 demo.bin
+
+  Il file basic.asm contiene, senza le annotazioni di test,
+
+        * = $1000
+        jsr helper
+        rts
+        .includeonce "inc/helper.inc"
+        .includeonce "./inc/helper.inc"
+        .includeonce "inc/helper.inc"
+
+  Il file inc/helper.inc definisce la routine
+
+helper  lda #$2a
+        rts
+
+  Si ottengono sette byte, senza indirizzo di caricamento grazie a -b.
+
+    $1000  20 04 10   jsr $1004
+    $1003  60         rts
+    $1004  a9 2a      lda #$2a
+    $1006  60         rts
+
+  Per controllare anche la provenienza delle righe
+
+    ./65tass -b -L demo.lst --source-map=demo.map -o demo.bin test/src/once/basic.asm
+
+  Nella source map la routine ha due record, entrambi con chiamante
+  i1:6. Le due inclusioni successive non producono altri record.
+
+  Per vedere una libreria nel suo scope
+
+    ./65tass -b -L scope.lst -o scope.bin test/src/once/scope.asm
+
+  Il primo ramo include inc/sub/../helper.inc dentro il blocco lib.
+  Il secondo raggiunge inc/helper.inc da fuori. Si usa jsr lib.helper.
+  Se servono due copie locali, usare .binclude con due etichette diverse.
+
+
+2. REGOLE E COMPATIBILITA'
+--------------------------
+  - L'unicita' vale per la passata, tra tutti i file dati allo stesso
+    comando. Una nuova passata ricostruisce codice e simboli, anche
+    quando serve solo per il listing o per la source map.
+  - La ricerca parte dalla directory del sorgente corrente e prosegue
+    con -I. Su Ubuntu conta la coppia dispositivo e inode. Percorsi con
+    . e .., nomi assoluti, link simbolici e fisici possono indicare lo
+    stesso file. Due file distinti con lo stesso nome restano separati.
+  - Conta anche un ingresso precedente da riga di comando, .include o
+    .binclude. Solo .includeonce salta i doppioni. La lettura con .binary
+    e i rami inattivi non segnano il file come assemblato.
+  - Il primo ingresso determina la visibilita' dei simboli. Non si
+    creano copie in altri scope. Un'etichetta davanti a una direttiva
+    saltata ha dimensione zero.
+  - Il file viene segnato prima di assemblarne le righe. .includeonce
+    puo' quindi interrompere un ciclo. La ricorsione con .include
+    continua a produrre un errore. Restano attivi gli errori sui file
+    mancanti e gli avvisi di portabilita' per i percorsi assoluti.
+  - .includeonce e' ora una direttiva. Per richiamare una macro chiamata
+    includeonce usare la forma esplicita #includeonce.
+
+
+3. IMPLEMENTAZIONE
+------------------
+  64tass.c
+    Nuovo comando CMD_INCLUDEONCE nella tabella ordinata. Usa lo stesso
+    parser delle espressioni di .include. Il controllo precede l'ingresso
+    ricorsivo e l'apertura dello scope. Anche i file principali vengono
+    registrati. Nessuna passata in piu'.
+
+  file.c e file.h
+    L'albero AVL delle identita' condivide il numero dell'ultima passata
+    tra nomi diversi dello stesso file. La tabella dei percorsi resta
+    distinta per le ricerche relative, i messaggi e le dipendenze -M.
+    Un nuovo nome puo' richiedere l'apertura per identificarlo. Se e'
+    gia' stato assemblato, .includeonce evita di rileggerne il contenuto.
+    Un successivo .include esplicito continua a funzionare.
+
+    Su Windows si usano volume e indice del file. Se il sistema non
+    fornisce un'identita' utilizzabile, vale il percorso della tabella
+    dei file. In quel caso alias diversi possono contare separatamente.
+
+  Test e documentazione
+    test/src/once, test/expected/once, test/tools/test_includeonce.py,
+    test/tools/check_srcmap.py, test/tools/check_opcodes.py, runner,
+    makefileLinuxGCC e test/LEGGIMI.txt. Aggiornati NEWS, README.md,
+    README.txt, README.html, la roadmap e i file di sintassi degli editor.
+
+
+4. VERIFICHE SU UBUNTU IN WSL CON GCC
+-------------------------------------
+  make -f makefileLinuxGCC -j2 CC=gcc test
+
+    Assemblaggio e riferimenti dei cicli         78/78
+    Prove del runner                               4/4
+    Memoria C64 e C65                              6/6
+    Prove aggiuntive di .includeonce               9/9
+    Totale                                        97/97
+
+  Per ripetere solo i 14 casi della Fase 6
+
+    bash test/run_tests.sh once/
+    python3 -I test/tools/test_includeonce.py
+
+  I risultati attesi delle fasi precedenti sono rimasti invariati.
+  I cinque nuovi esempi coprono riferimenti in avanti, scope, macro,
+  inclusione ciclica e file mancante con diagnostica JSON. Le altre
+  nove prove verificano alias e link, -I e -M, .include e .binclude,
+  .binary, copia esplicita dopo un alias saltato, piu' file principali,
+  dimensione delle etichette, visibilita' e ricorsione ordinaria.
+
+  GCC -Wall -Wextra -fsyntax-only su 64tass.c e file.c senza avvisi.
+  Valgrind sul binario normale non ha segnalato errori o perdite nei
+  due casi provati, cycle.asm e 512 file inclusi due volte con percorsi
+  diversi. I 1024 tentativi hanno prodotto i 512 byte previsti.
+
+  AddressSanitizer richiede piu' memoria virtuale del limite RLIMIT_DATA
+  di main.c. Solo nella copia temporanea di prova e' stata omessa la
+  chiamata setrlimit. Con AddressSanitizer e UndefinedBehaviorSanitizer
+  sono passati i 14 nuovi test e la prova dei 512 file. Il limite del
+  progetto e' invariato. Build Windows e CI remota non eseguite.

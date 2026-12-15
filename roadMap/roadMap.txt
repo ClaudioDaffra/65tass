@@ -454,6 +454,15 @@ Fase 0: non esiste; c'e' solo la guardia :?= / .if del ticket #24, provata in
 test/src/dir/include_once.asm).
 Quindi: direttiva che include un file una sola volta, attenta a percorsi relativi, scope e compatibilità.
 
+STATO (2026-12-15): FATTA. Rapporto in roadMap/fase6_rapporto.txt.
+- .includeonce "file.inc" assembla il sorgente una volta per passata.
+  La prima inclusione determina lo scope. Il controllo vale anche
+  tra file principali diversi all'interno dello stesso assemblaggio.
+- Usa la ricerca di .include e -I. Su Ubuntu riconosce percorsi relativi,
+  assoluti, link simbolici e link fisici allo stesso file.
+- .include e .binclude continuano a includere ogni volta. .binary non
+  conta come inclusione del sorgente. Esempi in test/src/once.
+
 Fase 7 – Report di ottimizzazione e analisi statica (priorità alta e media)
 
 Estendere -Woptimize e -Wimmediate con un report di byte e cicli risparmiabili; l’analisi non cambia mai il codice da sola.

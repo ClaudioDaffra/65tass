@@ -23,6 +23,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <io.h>
 #else
 #include "wchar.h"
 #endif
@@ -320,10 +321,72 @@ bool get_latest_file_time(void *ftime) {
     return false;
 }
 
-static filesize_t fsize(FILE *f) {
+/* Share only the .includeonce marker. Paths, relative lookups, diagnostics
+   and dependencies must continue to use the original file table entries. */
+struct file_identity_s {
+    struct avltree_node node;
+    uint64_t device, number;
+    uint8_t source_pass;
+};
+static struct avltree identities;
+
+static void identity_free(struct avltree_node *node) {
+    free(avltree_container_of(node, struct file_identity_s, node));
+}
+
+#if defined STAT_AVAILABLE && (defined _WIN32 || !defined DOS_STYLE_PATH)
+static FAST_CALL int identity_compare(const struct avltree_node *aa, const struct avltree_node *bb) {
+    const struct file_identity_s *a = cavltree_container_of(aa, struct file_identity_s, node);
+    const struct file_identity_s *b = cavltree_container_of(bb, struct file_identity_s, node);
+    if (a->device != b->device) return a->device > b->device ? 1 : -1;
+    return (a->number > b->number) - (a->number < b->number);
+}
+
+static void set_identity(struct file_s *file, uint64_t device, uint64_t number) {
+    struct file_identity_s *id;
+    struct avltree_node *old;
+    if (file->identity != NULL || number == 0) return;
+    new_instance(&id);
+    id->device = device;
+    id->number = number;
+    id->source_pass = 0;
+    old = avltree_insert(&id->node, &identities, identity_compare);
+    if (old != NULL) {
+        free(id);
+        id = avltree_container_of(old, struct file_identity_s, node);
+    }
+    file->identity = id;
+}
+#endif
+
+static uint8_t *source_pass(struct file_s *file) {
+    return file->identity != NULL ? &file->identity->source_pass : &file->source_pass;
+}
+
+bool file_mark_source(struct file_s *file) {
+    uint8_t *seen = source_pass(file);
+    if (*seen == pass) return true;
+    *seen = pass;
+    return false;
+}
+
+static filesize_t fsize(struct file_s *file, FILE *f) {
 #ifdef STAT_AVAILABLE
     struct stat st;
     if (fstat(fileno(f), &st) == 0) {
+        if (S_ISREG(st.st_mode) && f != stdin) {
+#ifdef _WIN32
+            BY_HANDLE_FILE_INFORMATION info;
+            if (GetFileInformationByHandle((HANDLE)_get_osfhandle(_fileno(f)), &info)) {
+                set_identity(file, info.dwVolumeSerialNumber,
+                    ((uint64_t)info.nFileIndexHigh << 32) | info.nFileIndexLow);
+            }
+#elif !defined DOS_STYLE_PATH
+            set_identity(file, st.st_dev, st.st_ino);
+#else
+            (void)file;
+#endif
+        }
         if (S_ISREG(st.st_mode) && st.st_size > 0) {
             if (!latest_file_time.valid || st.st_mtime > latest_file_time.value) {
                 latest_file_time.value = st.st_mtime;
@@ -333,6 +396,7 @@ static filesize_t fsize(FILE *f) {
         }
     }
 #else
+    (void)file;
     if (fseek(f, 0, SEEK_END) == 0) {
         long len = ftell(f);
         rewind(f);
@@ -345,10 +409,9 @@ static filesize_t fsize(FILE *f) {
     return 0;
 }
 
-static int read_binary(struct file_data_s *file, FILE *f) {
+static int read_binary(struct file_data_s *file, FILE *f, filesize_t fs) {
     filesize_t fp = 0;
     int err = 1;
-    filesize_t fs = fsize(f);
     if (fs > 0) {
         file->data = allocate_array(uint8_t, fs);
         if (file->data != NULL) file->len = fs;
@@ -381,7 +444,7 @@ static int read_binary(struct file_data_s *file, FILE *f) {
 }
 
 static struct ubuff_s last_ubuff;
-static int read_source(struct file_s *file, FILE *f) {
+static int read_source(struct file_s *file, FILE *f, filesize_t fs) {
     enum { REPLACEMENT_CHARACTER = 0xfffd };
     Encoding_types encoding = arguments.to_ascii ? E_UNKNOWN : E_RAW;
     filesize_t fp = 0, bfp = 0;
@@ -393,7 +456,6 @@ static int read_source(struct file_s *file, FILE *f) {
     filesize_t bp = 0, bl;
     unsigned int qr = 1;
     int err = 1;
-    filesize_t fs = (f == NULL) ? file->binary.len : fsize(f);
     if (fs > 0) {
         filesize_t len2;
         if (add_overflow(fs, 4096, &len2)) len2 = ~(filesize_t)0;
@@ -696,6 +758,8 @@ static struct file_s *file_lookup(const str_t *name, const char *base) {
         file->binary.data = NULL;
         file->binary.len = 0;
         file->binary.read = false;
+        file->identity = NULL;
+        file->source_pass = 0;
         file->open = 0;
         file->err_no = 0;
         file->read_error = false;
@@ -710,6 +774,15 @@ static struct file_s *file_lookup(const str_t *name, const char *base) {
         free((char *)lastfi->name);
     }
     return file;
+}
+
+static bool skip_source(struct file_s *file, File_open_type ftype) {
+    return ftype == FILE_OPEN_SOURCE_ONCE && *source_pass(file) == pass;
+}
+
+static bool file_cached(struct file_s *file, File_open_type ftype) {
+    return file->binary.read || (ftype != FILE_OPEN_BINARY && file->source.read)
+        || skip_source(file, ftype);
 }
 
 static struct file_s file_commandline;
@@ -747,7 +820,7 @@ struct file_s *file_open(const str_t *name, const struct file_list_s *cfile, Fil
     default:
         file = file_lookup(name, cfile != NULL ? cfile->file->name : "");
     }
-    if (!(file->binary.read || (ftype != FILE_OPEN_BINARY && file->source.read))) {
+    if (!file_cached(file, ftype)) {
         FILE *f = NULL;
         if (file->err_no == 0) {
             if (ftype == FILE_OPEN_STDIN) {
@@ -761,7 +834,7 @@ struct file_s *file_open(const str_t *name, const struct file_list_s *cfile, Fil
             for (i = arguments.include; i != NULL; i = i->next) {
                 struct file_s *file2 = file_lookup(name, i->path);
                 if (file2->err_no == ENOENT || file2->err_no == ENOTDIR) continue;
-                if (file2->err_no == 0 && !(file2->binary.read || (ftype != FILE_OPEN_BINARY && file2->source.read))) {
+                if (file2->err_no == 0 && !file_cached(file2, ftype)) {
                     f = file_fopen(file2);
                     if (f == NULL) {
                         if (file2->err_no == ENOENT || file2->err_no == ENOTDIR) continue;
@@ -772,12 +845,17 @@ struct file_s *file_open(const str_t *name, const struct file_list_s *cfile, Fil
             }
         }
         if (f != NULL) {
-            file_read_message(file, ftype);
+            /* A new spelling can resolve to a file already seen. Check the
+               opened handle before reading or announcing its contents. */
+            filesize_t fs = fsize(file, f);
             file->read_error = true;
-            if (ftype == FILE_OPEN_BINARY) {
-                err = read_binary(&file->binary, f);
-            } else {
-                err = read_source(file, f);
+            if (!skip_source(file, ftype)) {
+                file_read_message(file, ftype);
+                if (ftype == FILE_OPEN_BINARY) {
+                    err = read_binary(&file->binary, f, fs);
+                } else {
+                    err = read_source(file, f, fs);
+                }
             }
             if (err != 0) errno = ENOMEM;
             err |= ferror(f);
@@ -786,9 +864,10 @@ struct file_s *file_open(const str_t *name, const struct file_list_s *cfile, Fil
             if (signal_received) err = file->err_no = EINTR;
         }
     }
-    if (ftype != FILE_OPEN_BINARY && !file->source.read && file->binary.read && file->err_no == 0) {
+    if (ftype != FILE_OPEN_BINARY && !file->source.read && file->binary.read
+        && file->err_no == 0 && !skip_source(file, ftype)) {
         if (!file->notfile) file_read_message(file, ftype);
-        err = read_source(file, NULL);
+        err = read_source(file, NULL, file->binary.len);
         if (err != 0) file->err_no = ENOMEM;
         if (signal_received) err = file->err_no = EINTR;
     }
@@ -894,6 +973,7 @@ void destroy_file(void) {
         free(file_table.data);
     }
     free(lastfi);
+    avltree_destroy(&identities, identity_free);
     free(last_ubuff.data);
     file_free_static(&file_stdin);
     file_free_static(&file_defines);
@@ -907,6 +987,7 @@ void destroy_file(void) {
 }
 
 void init_file(void) {
+    avltree_init(&identities);
     file_table.len = 0;
     file_table.mask = 0;
     file_table.data = NULL;

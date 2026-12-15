@@ -28,7 +28,7 @@ typedef enum Encoding_types {
 
 typedef enum File_open_type {
     FILE_OPEN_STDIN, FILE_OPEN_BINARY, FILE_OPEN_DEFINES, FILE_OPEN_SOURCE,
-    FILE_OPEN_COMMANDLINE
+    FILE_OPEN_COMMANDLINE, FILE_OPEN_SOURCE_ONCE
 } File_open_type;
 
 typedef uint32_t filesize_t;
@@ -47,6 +47,8 @@ struct file_s {
     linenum_t lines;
     struct file_data_s source;
     struct file_data_s binary;
+    struct file_identity_s *identity;
+    uint8_t source_pass;
     int err_no;
     bool open;
     bool read_error;
@@ -71,6 +73,7 @@ struct str_t;
 struct file_list_s;
 
 extern struct file_s *file_open(const struct str_t *, const struct file_list_s *, File_open_type, linepos_t);
+extern bool file_mark_source(struct file_s *);
 extern struct star_s *new_star(linenum_t);
 extern struct star_s *init_star(linenum_t);
 extern bool get_latest_file_time(void *);

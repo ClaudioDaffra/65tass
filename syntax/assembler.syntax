@@ -196,6 +196,7 @@ context default lightgray
     keyword whole .ifne brightcyan
     keyword whole .ifpl brightcyan
     keyword whole .include brightcyan
+keyword whole .includeonce brightcyan
     keyword whole .lbl brightcyan
     keyword whole .logical brightcyan
     keyword whole .macro brightcyan
