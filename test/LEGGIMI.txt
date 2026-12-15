@@ -1,4 +1,4 @@
-65TASS - SUITE DI TEST (Fasi 0-7 della road map)
+65TASS - SUITE DI TEST (Fasi 0-8 della road map)
 ===============================================
 
 Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
@@ -21,6 +21,8 @@ COME SI USA (dalla radice del progetto, anche in WSL)
   python3 -I test/tools/test_includeonce.py  percorsi, scope e compatibilita'
   bash test/run_tests.sh analysis/      i sei esempi della Fase 7
   python3 -I test/tools/test_analysis.py  stime, avvisi e binari invariati
+  python3 -I test/tools/test_incremental.py  build incrementale, Make e help
+  ./65tass -h                          guida rapida alle fasi 0-8
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
@@ -220,6 +222,26 @@ REPORT DI OTTIMIZZAZIONE E ANALISI STATICA (FASE 7)
   source map. Prova gli alias NMOS, i prefissi 45GS02, i costi delle
   sostituzioni, gli errori di scrittura del report e la diagnostica JSON.
   Il target test del makefileLinuxGCC esegue tutte le prove.
+
+BUILD INCREMENTALE (FASE 8)
+  Dalla radice del progetto, su Linux
+    ./65tass --incremental -M demo.d -o demo.prg examples/incremental/screen.asm
+    ./65tass --incremental -M demo.d -o demo.prg examples/incremental/screen.asm
+
+  La seconda invocazione deve scrivere "Up to date" senza altre passate.
+  Senza -M viene usato demo.prg.d. --no-incremental forza l'assemblaggio.
+  Per provare due programmi con una dipendenza in comune
+    make -C examples/incremental
+    make -C examples/incremental
+
+  test_incremental.py lavora in cartelle temporanee. In una copia
+  dell'esempio modifica screen.inc e verifica che cambi solo screen.prg.
+  Con common.inc devono essere rigenerati entrambi i programmi.
+  Altre prove coprono include annidati, file binari, ordine di -I,
+  opzioni, file @, eseguibile, output multipli, regole danneggiate,
+  nomi con spazi, # e $, errori e flussi. Verifica anche che -h, -?
+  e --help coincidano e mostrino tutte le fasi dalla 0 alla 8.
+  Il target test del makefileLinuxGCC esegue queste prove con GNU Make.
 
 PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   python3 -I test/tools/test_runner.py

@@ -17,6 +17,7 @@
 
 */
 #include "file.h"
+#include "incremental.h"
 #include <string.h>
 #include <errno.h>
 #include <time.h>
@@ -733,6 +734,7 @@ static FILE *file_fopen(struct file_s *file) {
         file->err_no = errno;
         file->read_error = false;
     }
+    if (arguments.incremental) incremental_input(file->name, f, file->err_no);
     return f;
 }
 
@@ -1047,6 +1049,7 @@ void makefile(int argc, char *argv[]) {
     }
     if (m.f == stdout && fflush(m.f) != 0) setvbuf(m.f, NULL, _IOLBF, 1024);
     clearerr(m.f); errno = 0; m.len = 0;
+    incremental_header(m.f);
     for (j = 0; j < arguments.output_len; j++) {
         wrap_print_nodash(&m, arguments.output[j].name);
     }

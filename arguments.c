@@ -88,7 +88,7 @@ static const struct arguments_s arguments_default = {
         {0,0,0}, /* vice_pos */
         NULL     /* vice */
     },
-    MEMORY_OFF, {0,0,0,0}, {0,0,0}, NULL
+    MEMORY_OFF, {0,0,0,0}, {0,0,0}, NULL, false
 };
 
 static const struct diagnostics_s diagnostics_default = {
@@ -382,7 +382,7 @@ static bool woption(const char *s) {
     return true;
 }
 
-static const char short_options[] = "wqnbfXaTCBicxtel:L:I:M:msV?o:D:E:W:";
+static const char short_options[] = "hwqnbfXaTCBicxtel:L:I:M:msV?o:D:E:W:";
 
 enum {
     HELP = 256, USAGE, TAB_SIZE, CARET_DIAG, MACRO_CARET_DIAG, NO_CARET_DIAG,
@@ -399,7 +399,8 @@ enum {
     COLOR_DIAG, AUTO_COLOR_DIAG, NO_COLOR_DIAG, MNONE, LIST_CYCLES, NO_LIST_CYCLES,
     LIST_CLASSIC, NO_LIST_CLASSIC, ERROR_JSON, ERROR_JSON_APPEND, NO_ERROR_JSON,
     CHECK_C64, CHECK_C65, NO_CHECK_MEMORY, OPT_REPORT, NO_OPT_REPORT,
-    SOURCE_MAP, NO_SOURCE_MAP, SOURCE_MAP_VICE, NO_SOURCE_MAP_VICE
+    SOURCE_MAP, NO_SOURCE_MAP, SOURCE_MAP_VICE, NO_SOURCE_MAP_VICE,
+    INCREMENTAL, NO_INCREMENTAL
 };
 
 static const struct my_option long_options[] = {
@@ -474,6 +475,8 @@ static const struct my_option long_options[] = {
     {"list-append"      , my_required_argument, NULL,  LIST_APPEND},
     {"dependencies"     , my_required_argument, NULL, 'M'},
     {"dependencies-append",my_required_argument,NULL,  MAKE_APPEND},
+    {"incremental"      , my_no_argument      , NULL,  INCREMENTAL},
+    {"no-incremental"   , my_no_argument      , NULL,  NO_INCREMENTAL},
     {"no-make-phony"    , my_no_argument      , NULL,  NO_MAKE_PHONY},
     {"make-phony"       , my_no_argument      , NULL,  MAKE_PHONY},
     {"no-verbose-list"  , my_no_argument      , NULL,  NO_VERBOSE_LIST},
@@ -810,6 +813,8 @@ int init_arguments(int *argc2, char **argv2[]) {
             case 'L': arguments.list.name = my_optarg; get_arg(&get_args, &arguments.list.name_pos); arguments.list.append = (opt == LIST_APPEND); break;
             case MAKE_APPEND:
             case 'M': arguments.make.name = my_optarg; get_arg(&get_args, &arguments.make.name_pos); arguments.make.append = (opt == MAKE_APPEND); break;
+            case INCREMENTAL: arguments.incremental = true; break;
+            case NO_INCREMENTAL: arguments.incremental = false; break;
             case 'I': lastil = include_list_add(lastil, my_optarg);break;
             case 'm': arguments.list.monitor = false;break;
             case MONITOR: arguments.list.monitor = true;break;
@@ -845,7 +850,7 @@ int init_arguments(int *argc2, char **argv2[]) {
             case TAB_SIZE: get_arg(&get_args, &arguments.tab_size_pos); break;
             case USAGE:puts(
              /* 12345678901234567890123456789012345678901234567890123456789012345678901234567890 */
-               "Usage: 65tass [-abBCfnTqwWcitxmse?V] [-D <label>=<value>] [-o <file>]\n"
+               "Usage: 65tass [-abBCfhnTqwWcitxmse?V] [-D <label>=<value>] [-o <file>]\n"
                "        [-E <file>] [-I <path>] [-l <file>] [-L <file>] [-M <file>] [--ascii]\n"
                "        [--nostart] [--long-branch] [--case-sensitive] [--cbm-prg] [--flat]\n"
                "        [--atari-xex] [--apple-ii] [--intel-hex] [--mos-hex] [--s-record]\n"
@@ -859,11 +864,15 @@ int init_arguments(int *argc2, char **argv2[]) {
                "        [--simple-labels] [--mesen-labels] [--ctags-labels] [--list=<file>]\n"
                "        [--list-append=<file>] [--no-monitor] [--no-source] [--line-numbers]\n"
                "        [--list-cycles] [--list-classic] [--tab-size=<value>]\n"
+               "        [--no-list-cycles] [--no-list-classic]\n"
                "        [--check-c64[=HH]] [--check-c65[=AA,XX,YY,ZZ]] [--no-check-memory]\n"
                "        [--source-map=<file>] [--source-map-vice=<file>]\n"
+               "        [--no-source-map] [--no-source-map-vice]\n"
                "        [--opt-report=<file>] [--no-opt-report]\n"
+               "        [-Wregister-use] [-Wsuspicious-address] [-Wcpu-model]\n"
                "        [--verbose-list] [-W<option>]\n"
                "        [--dependencies=<file>] [--dependencies-append=<file>] [--make-phony]\n"
+               "        [--incremental] [--no-incremental]\n"
                "        [--output=<file>] [--output-append=<file>] [--output-exec=<expr>]\n"
                "        [--output-record-size=<value>] [--no-output] [--map=<file>]\n"
                "        [--map-append=<file>] [--no-map] [--error=<file>]\n"
@@ -876,8 +885,9 @@ int init_arguments(int *argc2, char **argv2[]) {
 
             case 'V':puts("65tass Turbo Assembler Macro V" VERSION);
                      return 0;
+            case 'h':
             case HELP:
-            case '?':if (my_optopt == '?' || opt == HELP) { puts(
+            case '?':if (my_optopt == '?' || opt == HELP || opt == 'h') { puts(
                "Usage: 65tass [OPTIONS...] SOURCES\n"
                "65tass Turbo Assembler Macro V" VERSION "\n"
                "\n"
@@ -894,10 +904,13 @@ int init_arguments(int *argc2, char **argv2[]) {
                "  -I <path>              Include search path\n"
                "  -M, --dependencies=<f> Makefile dependencies to <file>\n"
                "      --dependencies-append=<f> Append dependencies to <file>\n"
+               "      --incremental      Skip unchanged builds on Linux (-M or <output>.d)\n"
+               "      --no-incremental   Force normal assembly without reuse\n"
                "  -q, --quiet            Do not output summary and header\n"
                "  -T, --tasm-compatible  Enable TASM compatible mode\n"
                "  -w, --no-warn          Suppress warnings\n"
                "      --make-phony       Add phony target to dependencies\n"
+               "      --no-make-phony    Omit phony targets\n"
                "      --no-caret-diag    Suppress source line display\n"
                "      --macro-caret-diag Source lines in macros only\n"
                "      --no-color-diag    Do not color diagnostics\n"
@@ -1007,7 +1020,9 @@ int init_arguments(int *argc2, char **argv2[]) {
                "  -s, --no-source        Don't put source code into listing\n"
                "      --line-numbers     Put line numbers into listing\n"
                "      --list-cycles      Put CPU cycles into listing\n"
+               "      --no-list-cycles   Omit the cycle column\n"
                "      --list-classic     64tass listing layout (tabs)\n"
+               "      --no-list-classic  Restore the 65tass listing layout\n"
                "      --tab-size=<n>     Override the default tab size (8)\n"
                "      --verbose-list     List unused lines as well\n"
                "      --check-c64[=HH]   Check C64 memory ($01 in hex, default 37)\n"
@@ -1017,6 +1032,23 @@ int init_arguments(int *argc2, char **argv2[]) {
                "      --no-opt-report    Cancel the optimization report\n"
                "      --source-map=<f>   Address to source line map into <file>\n"
                "      --source-map-vice=<f> Source lines as VICE labels into <file>\n"
+               "      --no-source-map    Cancel the source map\n"
+               "      --no-source-map-vice Cancel the VICE source map\n"
+               "\n"
+               " 65tass quick guide (road map phases 0-8):\n"
+               "  0  Version: 65tass --version. CPU examples in test/src/cpu/.\n"
+               "  1  Cycles: -L demo.lst --list-cycles. In source: .cycles 16 / .endcycles\n"
+               "     Use name .endcycles to capture the minimum and maximum cycles.\n"
+               "  2  JSON diagnostics: --error-json=errors.json\n"
+               "  3  Source maps: --source-map=demo.map --source-map-vice=demo.lbl\n"
+               "  4  Regression tests from the project root: make -f makefileLinuxGCC test\n"
+               "  5  Memory: --check-c64 --map=ram.txt or --m4510 --check-c65\n"
+               "     Use -Werror=memory to stop on a conflict.\n"
+               "  6  In source: .includeonce \"lib.inc\" (once per pass, first scope wins)\n"
+               "  7  Analysis: --opt-report=- --no-output -Wregister-use -Wcpu-model\n"
+               "     Add -Wsuspicious-address. NMOS JAM halts the CPU (--m6502).\n"
+               "  8  Incremental: 65tass --incremental -M demo.d -o demo.prg demo.asm\n"
+               "     Repeat the command. Use one invocation per independent program.\n"
                "\n"
                " Floating Point Conversions (Test Tools):\n"
                "  -f32tof40   <number>   Convert a 32-bit float  to 5-byte MBF and print it (C64 BASIC order: exponent, then mantissa Big Endian).\n"
@@ -1031,7 +1063,7 @@ int init_arguments(int *argc2, char **argv2[]) {
                "  -f64tof8.8  <number>   Convert a 64-bit double to float fix 8.8  (16) and print it (Little Endian [Load/Store Mem]).\n"
                "\n"
                " Misc:\n"
-               "  -?, --help             Give this help list\n"
+               "  -h, -?, --help         Give this help list\n"
                "      --usage            Give a short usage message\n"
                "  -V, --version          Print program version\n"
                "\n"

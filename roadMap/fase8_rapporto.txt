@@ -1,0 +1,131 @@
+65TASS - FASE 8 (BUILD INCREMENTALE)
+===================================
+
+Rapporto del 2026-12-15. Base 65tass 1.60.3243+ dopo la Fase 7.
+
+SINTESI
+-------
+Su Linux, --incremental controlla il file delle dipendenze -M prima di
+iniziare le passate. Quando la build precedente e' ancora valida, esce
+con codice 0 senza toccare i file generati. La funzione e' integrata nei
+sorgenti C e si attiva su richiesta. Non richiede Python o Make a runtime.
+
+
+1. ESEMPIO MINIMO
+-----------------
+  Dalla radice del progetto
+
+    make -f makefileLinuxGCC
+    ./65tass --incremental -M demo.d -o demo.prg examples/incremental/screen.asm
+    ./65tass --incremental -M demo.d -o demo.prg examples/incremental/screen.asm
+
+  Il primo comando di assemblaggio genera demo.prg e demo.d. Il secondo
+  mostra "Up to date:        demo.prg". Con -q il riuso e' silenzioso.
+  Senza -M viene usato il nome del primo output seguito da .d, quindi
+  demo.prg.d in questo esempio. Per forzare l'assemblaggio normale usare
+  --no-incremental oppure omettere --incremental.
+
+  Se un file preesistente con il nome automatico non ha l'intestazione
+  prevista, 65tass lo conserva e assembla normalmente. Usare -M con un
+  nome dedicato per scegliere un percorso alternativo.
+
+
+2. DUE PROGRAMMI INDIPENDENTI
+-----------------------------
+  make -C examples/incremental
+  make -C examples/incremental
+
+  I risultati sono in examples/incremental/build. Il Makefile invoca
+  65tass una volta per programma. Ogni programma ha il proprio file .d.
+  Risultati osservati lavorando su una copia temporanea dell'esempio
+
+    Modifica                          screen.prg       sound.prg
+    Prima build                       assemblato       assemblato
+    Nessuna                           riusato          riusato
+    screen.inc, border da 6 a 2       assemblato       riusato
+    common.inc, base da $1000 a $2000 assemblato       assemblato
+
+  Il PRG dello schermo passa da 00 10 a9 06 8d 20 d0 60 a
+  00 10 a9 02 8d 20 d0 60 e infine a 00 20 a9 02 8d 20 d0 60.
+
+  Piu' sorgenti in una sola invocazione condividono simboli, sezioni,
+  salti e passate. Una modifica puo' cambiare gli indirizzi in tutti
+  i sorgenti. Per questo si riusa o si riassembla l'intera invocazione.
+  Non condividere il file .d o gli output tra build concorrenti.
+
+
+3. CHE COSA VIENE CONTROLLATO
+-----------------------------
+  - Riga di comando dopo l'espansione dei file @, opzioni CPU, -D, -I,
+    ordine degli argomenti, directory corrente, locale, TZ ed eseguibile.
+  - Sorgenti principali, .include, .includeonce, .binclude e .binary.
+    Vengono registrati anche i tentativi senza esito prima di un file
+    trovato con -I. Un nuovo file locale puo' avere precedenza su quello
+    precedente e richiede un nuovo assemblaggio.
+  - Binari, listing, etichette, mappe, source map e VICE, diagnostica su
+    file e JSON, report di ottimizzazione. Anche un solo output mancante
+    o modificato invalida il riuso.
+  - Identita' e metadati dei file Linux. Dispositivo, inode, dimensione,
+    mtime e ctime con nanosecondi. Ripristinare la sola mtime dopo una
+    modifica non nasconde il cambiamento della ctime.
+
+  Il file -M resta utilizzabile da GNU Make. I commenti aggiuntivi
+  conservano i percorsi originali, le ricerche fallite e una firma
+  FNV-1a a 64 bit. La firma considera anche il testo della regola Make.
+  Il lettore non esegue comandi dal file delle dipendenze.
+  La riga finale "# complete" viene scritta dopo la chiusura degli
+  output e della diagnostica, ricontrollando gli input. Una regola
+  troncata, alterata o incompleta non autorizza il riuso.
+
+
+4. LIMITI
+---------
+  - Controllo dei metadati del filesystem, senza rileggere il contenuto
+    dei sorgenti e degli output. Anche un touch puo' forzare una build.
+    La firma non e' una garanzia crittografica. Per filesystem con
+    metadati non affidabili usare la modalita' normale.
+  - Stdin, destinazioni su stdout, append, assenza del binario e file
+    speciali non sono riutilizzati. Servono Linux e /proc/self/exe.
+    Su altre piattaforme resta l'assemblaggio normale.
+  - Saltando le passate non si ripetono gli avvisi sul terminale.
+    I file diagnostici gia' prodotti restano disponibili. Per vedere
+    nuovamente tutti gli avvisi usare --no-incremental.
+  - -M senza --incremental conserva il formato precedente.
+
+
+5. SORGENTI, AIUTO E DOCUMENTAZIONE
+-----------------------------------
+  incremental.c e incremental.h gestiscono la validazione della build.
+  file.c registra le aperture effettive e scrive l'intestazione di -M.
+  64tass.c decide prima delle passate e completa la registrazione solo
+  dopo il successo. arguments.c e arguments.h gestiscono le opzioni.
+
+  ./65tass -h, ./65tass -? e ./65tass --help mostrano lo stesso testo.
+  La guida rapida copre tutte le fasi da 0 a 8, incluse le direttive
+  .cycles, .endcycles e .includeonce, il comando dei test e un esempio
+  di build incrementale. Aggiornati anche --usage, NEWS, README.md,
+  README.txt, README.html, 64tass.1, test/LEGGIMI.txt e i makefile.
+
+
+6. VERIFICHE SU UBUNTU IN WSL CON GCC
+-------------------------------------
+  make -f makefileLinuxGCC -j2 CC=gcc test
+  python3 -I test/tools/test_incremental.py
+
+    Assemblaggio e riferimenti dei cicli         84/84
+    Runner                                         4/4
+    Memoria C64 e C65                              6/6
+    Inclusione unica                               9/9
+    Analisi e report                              14/14
+    Build incrementale e aiuto                    13/13
+    Totale                                       130/130
+
+  Suite completa superata nella cartella del progetto e dopo una build
+  pulita in una copia temporanea. Nessun avviso con GCC -Wall -Wextra
+  -fsyntax-only sui sorgenti C modificati. Per 69 sorgenti assemblabili
+  sono stati confrontati i byte con la funzione spenta e accesa. Tutti
+  identici, con riuso confermato alla seconda invocazione per tutti e 69.
+
+  Valgrind non ha rilevato errori o perdite nella prima build e nel
+  riuso di screen.asm. Testate anche regole Make su piu' righe e nomi
+  con spazi, # e $. Build Windows e CI remota non eseguite.

@@ -4158,6 +4158,42 @@ Operation options
     Please choose source file names which are compatible with Makefiles as
     there are very little escaping possibilities.
 
+--incremental
+--no-incremental
+    On Linux, reuse the results of a successful assembly when the command,
+    inputs and outputs are unchanged. Disabled by default. Repeat this
+    command from the project root to see the up-to-date check.
+
+    ./65tass --incremental -M demo.d -o demo.prg examples/incremental/screen.asm
+
+    The -M file contains the usual Make rule and additional comments for
+    65tass. The default name is the first output name followed by .d.
+    If that automatic name is already in use by an unrelated file, 65tass
+    leaves it alone and assembles normally. Select a dedicated file with
+    -M. Never share a dependency file or output between concurrent builds.
+
+    The check uses the expanded command line, current directory, assembler
+    executable and Linux file metadata (device, inode, size, modification
+    and change times including nanoseconds). It covers all source files,
+    .include, .includeonce, .binclude, .binary and earlier missing names
+    in the search through -I. Creating a local override forces a rebuild.
+    Deleting or changing a requested output, including a listing, map,
+    label file, diagnostics file or optimization report, also rebuilds.
+
+    A hit prints Up to date unless -q is used. It runs no assembly passes,
+    writes no files and does not replay console diagnostics. A missing or
+    invalid build record forces normal assembly. Only a successful build
+    can complete a record. Use --no-incremental for a forced assembly.
+    Standard input, output streams, append options and builds without a
+    regular program output require a full run. Without Linux file identity
+    information or /proc/self/exe the assembler runs normally.
+
+    One invocation is one build unit. Shared symbols, branches and
+    sections can affect every source in that invocation. Build independent
+    programs separately, as in examples/incremental/Makefile. Run
+    make -C examples/incremental twice. Changing screen.inc rebuilds
+    screen.prg only. Changing common.inc rebuilds both programs.
+
 --dependencies-append=<file>
     Same as the `--dependencies' option but appends instead of overwrites.
 --make-phony
@@ -5192,8 +5228,9 @@ like the constants in the BASIC ROM.
 
 Other options
 
--?, --help
-    Give this help list. Prints help about command line options.
+-h, -?, --help
+    Show the command line options and the quick guide to phases 0-8,
+    including source directives and the regression test command.
 --usage
     Give a short usage message. Prints short help about command line options.
 -V, --version

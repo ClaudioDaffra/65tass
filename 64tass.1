@@ -179,6 +179,17 @@ Specify make rule output \fIfile\fR.
 Writes a dependency rule suitable for \(aqmake\(aq from the list of files
 used during compilation.
 .TP 0.5i
+\fB\-\-incremental\fR
+Reuse unchanged builds on Linux. Use a dedicated \fB\-M\fR file for each
+invocation. The default name is the first output name followed by .d.
+The Make rule includes comments describing the previous successful build.
+Changing inputs, options, assembler or outputs forces a full assembly.
+Standard input, streamed outputs and append modes always run.
+Separate independent programs into separate invocations.
+.TP 0.5i
+\fB\-\-no\-incremental\fR
+Disable incremental checks and assemble normally.
+.TP 0.5i
 \fB\-\-dependencies\-append\fR=\fIfile\fR
 Append to dependencies file instead of overwriting it.
 .TP 0.5i
@@ -538,8 +549,8 @@ The same records as VICE monitor labels named after file and line
 Do not write the source map files.
 .SS Other options
 .TP 0.5i
-\fB\-?\fR, \fB\-\-help\fR
-Give this help list. Prints help about command line options.
+\fB\-h\fR, \fB\-?\fR, \fB\-\-help\fR
+Show command line options and the quick guide to phases 0 through 8.
 .TP 0.5i
 \fB\-\-usage\fR
 Give a short usage message. Prints short help about command line options.

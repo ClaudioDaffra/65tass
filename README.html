@@ -4853,6 +4853,39 @@ by repeating this option. If multiple matches exist the first one is used.</p></
 <p>Please choose source file names which are compatible with Makefiles as there
 are very little escaping possibilities.</p></dd>
 
+<dt><b>--incremental</b><a name="o_incremental" href="#o_incremental"></a>
+<dt><b>--no-incremental</b><a name="o_no_incremental" href="#o_no_incremental"></a>
+<dd>On Linux, reuse the results of a successful assembly when the command,
+inputs and outputs are unchanged. Disabled by default. Repeat this
+command from the project root to see the up-to-date check.
+<pre>./65tass --incremental -M demo.d -o demo.prg examples/incremental/screen.asm</pre>
+<p>The <a href="#o_dependencies">-M</a> file contains the usual Make rule
+and additional comments for 65tass. The default name is the first output
+name followed by <code>.d</code>. If that automatic name is in use by
+an unrelated file, 65tass preserves it and assembles normally. Select a
+dedicated file with <code>-M</code>. Never share a dependency file or
+output between concurrent builds.</p>
+<p>The check uses the expanded command line, current directory, assembler
+executable and Linux file metadata (device, inode, size, modification and
+change times including nanoseconds). It covers all source files,
+<code>.include</code>, <code>.includeonce</code>, <code>.binclude</code>,
+<code>.binary</code> and earlier missing names in the search through
+<code>-I</code>. Creating a local override forces a rebuild. Deleting or
+changing a requested output, including a listing, map, label file,
+diagnostics file or optimization report, also rebuilds.</p>
+<p>A hit prints <code>Up to date</code> unless <code>-q</code> is used.
+It runs no assembly passes, writes no files and does not replay console
+diagnostics. A missing or invalid record forces normal assembly. Only a
+successful build can complete a record. Use <code>--no-incremental</code>
+for a forced assembly. Standard input, output streams, append options and
+builds without a regular program output require a full run. Without Linux
+file identity information or <code>/proc/self/exe</code> the assembler
+runs normally.</p>
+<p>One invocation is one build unit. Shared symbols, branches and sections
+can affect every source in that invocation. Run <code>make -C examples/incremental</code>
+twice. Changing <code>screen.inc</code> rebuilds <code>screen.prg</code> only.
+Changing <code>common.inc</code> rebuilds both programs.</p></dd>
+
 <dt><b>--dependencies-append</b>=&lt;file&gt;<a name="o_dependencies-append" href="#o_dependencies-append"></a>
 <dd>Same as the <q><a href="#o_dependencies"><code>--dependencies</code></a></q> option but appends instead of overwrites.</dd>
 
@@ -5944,8 +5977,9 @@ mantissa big-endian).</dd>
 <h3>Other options<a name="commandline-other" href="#commandline-other"></a></h3>
 
 <dl class="dir">
-<dt><b>-?</b>, <b>--help</b><a name="o_help" href="#o_help"></a>
-<dd>Give this help list. Prints help about command line options.</dd>
+<dt><b>-h</b>, <b>-?</b>, <b>--help</b><a name="o_help" href="#o_help"></a>
+<dd>Show the command line options and the quick guide to phases 0-8,
+including source directives and the regression test command.</dd>
 
 <dt><b>--usage</b><a name="o_usage" href="#o_usage"></a>
 <dd>Give a short usage message. Prints short help about command line options.</dd>

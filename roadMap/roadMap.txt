@@ -485,6 +485,16 @@ Fase 8 – Build incrementale (priorità alta)
 Basata sul file delle dipendenze (-M): ricompilare solo ciò che cambia, quando il modello di assemblaggio lo consente.
 Fuori dall’assemblatore, per esempio in un wrapper o nel makefile, se il sorgente non lo permette.
 
+STATO (2026-12-15): FATTA. Rapporto in roadMap/fase8_rapporto.txt.
+- --incremental su Linux controlla il file -M prima di assemblare.
+  Senza -M usa <output>.d. --no-incremental forza la build normale.
+  Il file Make contiene anche lo stato dell'ultima build riuscita.
+- Il controllo comprende sorgenti, include, file binari, ordine di -I,
+  opzioni, eseguibile e output. Se un elemento cambia si riassembla
+  l'intera invocazione. Un comando distinto per programma indipendente.
+- Esempio in examples/incremental. Prove in test/tools/test_incremental.py.
+  -h, -? e --help mostrano la stessa guida rapida alle fasi 0-8.
+
 Fase 9 – Integrazione con VICE ed editor (priorità media)
 
 Debug con VICE: breakpoint sui simboli, registri, avanzamento sul sorgente e ricarica dopo la compilazione. Strumento esterno collegato tramite etichette e source map.

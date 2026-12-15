@@ -1,4 +1,16 @@
 
+65tass 2026-12-15 (road map phase 8)
+====================================
+
+new	--incremental on Linux reuses an unchanged assembly. The -M file
+	(default <output>.d) carries the Make rule and build state. Tracks
+	sources, includes, binary inputs, search order, options, assembler
+	and generated files. --no-incremental restores ordinary assembly.
+add	-h is an alias for --help and -?. All three include a quick guide
+	to road map phases 0 through 8. Updated --usage and the manuals.
+add	examples/incremental builds two independent programs with a shared
+	include. test/tools/test_incremental.py tests reuse and invalidation.
+
 65tass 2026-12-15 (road map phase 7)
 ====================================
 

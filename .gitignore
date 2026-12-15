@@ -37,6 +37,7 @@
 a.out
 /65tass
 /65tass.exe
+/examples/incremental/build/
 
 # Other
 .DS_Store

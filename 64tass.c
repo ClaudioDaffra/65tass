@@ -44,6 +44,7 @@
 #include "listing.h"
 #include "optimizer.h"
 #include "analysis.h"
+#include "incremental.h"
 #include "arguments.h"
 #include "ternary.h"
 #include "opt_bit.h"
@@ -394,6 +395,7 @@ static void compile_init(const char *name) {
 }
 
 static void compile_destroy(void) {
+    incremental_destroy();
     analysis_destroy();
     memcheck_destroy();
     destroy_lastlb();
@@ -6439,6 +6441,10 @@ int main2(int *argc2, char **argv2[]) {
         compile_destroy();
         return (opts < 0) ? EXIT_FAILURE : EXIT_SUCCESS;
     }
+    if (incremental_begin(argc, argv, opts)) {
+        compile_destroy();
+        return EXIT_SUCCESS;
+    }
     init_encoding(arguments.to_ascii);
 
     if (arguments.quiet) {
@@ -6529,6 +6535,11 @@ int main2(int *argc2, char **argv2[]) {
     }
 
     if (error_print(&arguments.error)) failed = true; /* 65tass: JSON file not written */
+    if (!failed && !signal_received && !incremental_commit()) {
+        fatal_error("can't finalize incremental dependencies");
+        fatal_error(NULL);
+        failed = true;
+    }
     if (arguments.quiet) {
         error_status();
         printf("Passes:            %u\n", pass);

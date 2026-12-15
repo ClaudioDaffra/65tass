@@ -157,6 +157,7 @@ struct arguments_s {
     uint8_t bank[4]; /* $01 on C64, MAP registers A,X,Y,Z on C65 */
     struct argpos_s report_pos;
     const char *opt_report;
+    bool incremental;
 };
 
 struct diagnostics_s {

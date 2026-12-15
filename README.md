@@ -248,6 +248,35 @@ flagged hazards. The NMOS example is for assembly only.
 
     ./65tass --m6502 --opt-report=- --no-output test/src/analysis/nmos.asm
 
+## Incremental assembly on Linux
+
+Run the same command twice from the project root.
+
+    ./65tass --incremental -M demo.d -o demo.prg examples/incremental/screen.asm
+
+The first run writes the program and a Make dependency file. The second
+prints `Up to date` and leaves both files untouched. Omit `-M demo.d` to
+use `demo.prg.d`. Give each independent program a separate output and
+dependency file. To force a normal assembly, omit `--incremental` or use
+`--no-incremental`.
+
+The check covers sources, includes, binary inputs, earlier candidates on
+the include search path, command arguments, the assembler and all requested
+output files. It compares Linux file metadata, including nanosecond change
+times. Standard input, standard output as a target and append modes always
+run the assembly. A skipped build does not replay console diagnostics.
+
+All sources passed to one invocation share symbols and passes. They rebuild
+together. Try the two independent programs in [examples/incremental](examples/incremental).
+
+    make -C examples/incremental
+    make -C examples/incremental
+
+Changing `screen.inc` rebuilds only `screen.prg`. Changing `common.inc`
+rebuilds both programs. See README.txt for the dependency file format
+and limitations. Use `./65tass -h` or `./65tass --help` for the quick
+guide to all implemented phases.
+
 ## Tests
 
 `test/` holds a regression suite: one source per CPU (all 256 opcodes for the
