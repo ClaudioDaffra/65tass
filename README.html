@@ -611,11 +611,11 @@ truncate toward zero; an out-of-range result is an error.</p>
 </dl>
 
 <p>A floating-point literal can instead use a format suffix: <code>pf88</code>,
-<code>pf124</code>, <code>pf168</code>, <code>pf248</code> or <code>pf32</code>.
+<code>pf124</code>, <code>pf168</code>, <code>pf248</code>, <code>pf32</code> or <code>pf40</code>.
 The fixed-point suffixes produce the corresponding signed fixed-point
 representation. <code>pf32</code> produces the first four bytes of the
-five-byte Microsoft MBF/F40 representation; the least-significant fifth byte
-is discarded. Store the result with the matching integer directive.</p>
+Microsoft MBF/F40 representation. Use <code>.text</code> with <code>pf40</code>
+to write all five bytes in C64 BASIC order.</p>
 
 <pre>
         <b class="d">.word</b>  <span>1.24pf88</span>,  <span>-1.24pf88</span>
@@ -623,6 +623,7 @@ is discarded. Store the result with the matching integer directive.</p>
         <b class="d">.long</b>  <span>1.24pf168</span>, <span>-1.24pf168</span>
         <b class="d">.dword</b> <span>1.24pf248</span>, <span>-1.24pf248</span>
         <b class="d">.dword</b> <span>1.24pf32</span>,  <span>-1.24pf32</span>
+        <b class="d">.text</b>  <span>1.24pf40</span>   <i>; 81 1e b8 51 eb</i>
 </pre>
 
 <p>The historical <code>p4</code>, <code>p8</code>, <code>p16</code> and
@@ -1738,7 +1739,36 @@ parts of a memory address.
 <td><code>&gt;`</code><td>higher word
 <tr><td><code>&gt;&lt;</code><td>lower byte swapped word
 <td><code>`</code><td>bank byte
+<tr><td><code>&lt;&lt;</code><td>byte 2 (bits 16&ndash;23, like <code>`</code>)
+<td><code>&gt;&gt;</code><td>byte 3 (bits 24&ndash;31)
 </table></div>
+
+<p>65tass supports these last two prefixes in normal expressions.
+Binary shifts, shift assignments and the separate TASM-compatible
+expression parser retain their previous behavior.</p>
+<pre>
+value   = <span>$44332211</span>
+        <b>lda</b> #&lt;value     <i>; $11</i>
+        <b>ldx</b> #&gt;value     <i>; $22</i>
+        <b>ldy</b> #&lt;&lt;value    <i>; $33</i>
+        <b>ldz</b> #&gt;&gt;value    <i>; $44 on 45GS02</i>
+</pre>
+<p>For numbers the selectors use increasing significance, independently
+of the output directive. For byte strings they select offsets 0 through 3.
+For <code>full = 1.24pf40</code>, <code>&gt;&gt;full</code> gives $51
+and <code>full[4]</code> gives $eb. Labels use CPU addresses. Bytes 2 and
+3 are zero on 16-bit CPUs. On the 65816 byte 2 is the bank and byte 3 is
+zero. A 28-bit file offset on the MEGA65 does not extend the CPU address.</p>
+
+<p><b>Compatibility with earlier 65tass and 64tass.</b>
+Previously <code>&lt;&lt;v</code> meant <code>&lt;(&lt;v)</code> and
+<code>&gt;&gt;v</code> meant <code>&gt;(&gt;v)</code>. Older assemblers can
+silently produce zero for <code>#&gt;&gt;v</code>. Use
+<code>#&lt;(v &gt;&gt; 24)</code> for portable code.
+Write <code>&lt;&lt;v</code> for the former <code>&gt;&gt;`v</code> result.
+Ambiguous prefixes <code>&gt;&gt;`</code>, <code>&gt;&gt;&lt;</code> and
+<code>&lt;&lt;&gt;</code> trigger <a href="#o_Wpriority">-Wpriority</a>.
+Use parentheses to make the grouping explicit.</p>
 
 <pre>
         <b>lda</b> #&lt;<u>label</u>     <i>; low byte of address</i>
@@ -6025,7 +6055,7 @@ mantissa big-endian).</dd>
 
 <dl class="dir">
 <dt><b>-h</b>, <b>-?</b>, <b>--help</b><a name="o_help" href="#o_help"></a>
-<dd>Show the command line options and the quick guide to phases 0-10,
+<dd>Show the command line options and the quick guide to phases 0-11,
 including source directives and the regression test command.</dd>
 
 <dt><b>--usage</b><a name="o_usage" href="#o_usage"></a>

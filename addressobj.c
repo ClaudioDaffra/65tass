@@ -377,6 +377,7 @@ static MUST_CHECK Obj *calc1(oper_t op) {
     case O_STRING:
         if (am != A_NONE) break;
         FALL_THROUGH; /* fall through */
+    case O_BYTE3:
     case O_BANK:
     case O_HIGHER:
     case O_LOWER:

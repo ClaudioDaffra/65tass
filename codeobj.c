@@ -632,6 +632,7 @@ static MUST_CHECK Obj *calc1(oper_t op) {
     case O_LNOT:
         if (diagnostics.strict_bool) err_msg_bool_oper(op);
         return truth_reference(ldigit(v1, op->epoint) == 0);
+    case O_BYTE3:
     case O_BANK:
     case O_HIGHER:
     case O_LOWER:

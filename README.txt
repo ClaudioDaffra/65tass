@@ -446,16 +446,17 @@ outside the signed range. `.f32' stores the IEEE-754 single-precision bit
 pattern in little-endian byte order.
 
 A floating-point literal can instead use a format suffix: `pf88', `pf124',
-`pf168', `pf248' or `pf32'. The fixed-point suffixes produce the corresponding
-signed fixed-point representation. `pf32' produces the first four bytes of the
-five-byte Microsoft MBF/F40 representation; the least-significant fifth byte
-is discarded. Store the suffix result with the matching integer directive.
+`pf168', `pf248', `pf32' or `pf40'. The fixed-point suffixes produce the
+corresponding signed fixed-point representation. `pf32' produces the first
+four bytes of the Microsoft MBF/F40 representation. Use .text with `pf40'
+to write all five bytes in C64 BASIC order.
 
         .word  1.24pf88,  -1.24pf88
         .word  1.24pf124, -1.24pf124
         .long  1.24pf168, -1.24pf168
         .dword 1.24pf248, -1.24pf248
         .dword 1.24pf32,  -1.24pf32
+        .text  1.24pf40                 ; 81 1e b8 51 eb
 
 The historical `p4', `p8', `p16' and `p32' binary-exponent suffixes remain
 available. Use the new `pf*' suffixes for explicit storage formats; the former
@@ -1387,6 +1388,31 @@ of a memory address.
 <     lower byte                        >     higher byte
 <>    lower word                        >`    higher word
 ><    lower byte swapped word           `     bank byte
+<<    byte 2 (bits 16-23, like `)       >>    byte 3 (bits 24-31)
+
+65tass provides the last two prefixes in normal expressions. Binary
+shifts and shift assignments keep their original meaning. The separate
+TASM-compatible expression parser is unchanged.
+
+value   = $44332211
+        lda #<value     ; $11
+        ldx #>value     ; $22
+        ldy #<<value    ; $33
+        ldz #>>value    ; $44 on 45GS02
+
+For numbers the selectors use increasing significance, independently of
+the output directive. For byte strings they select offsets 0 through 3.
+For full = 1.24pf40, >>full gives $51 and full[4] gives $eb. Labels refer
+to CPU addresses. Bytes 2 and 3 are zero on 16-bit CPUs. On the 65816
+byte 2 is the bank and byte 3 is zero. A 28-bit file offset on the MEGA65
+does not extend the CPU address of a label.
+
+Compatibility with earlier 65tass and 64tass
+
+Previously <<v meant <(<v) and >>v meant >(>v). Old assemblers may
+silently produce zero for #>>v. Use #<(v >> 24) for portable code.
+Write <<v or >(>`v) for the old >>`v result. Ambiguous prefixes >>`,
+>>< and <<> now trigger -Wpriority. Parentheses make the grouping explicit.
 
         lda #<label     ; low byte of address
         ldy #>label     ; high byte of address
@@ -5276,7 +5302,7 @@ like the constants in the BASIC ROM.
 Other options
 
 -h, -?, --help
-    Show the command line options and the quick guide to phases 0-10,
+    Show the command line options and the quick guide to phases 0-11,
     including source directives and the regression test command.
 --usage
     Give a short usage message. Prints short help about command line options.

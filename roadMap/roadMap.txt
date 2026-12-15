@@ -539,9 +539,9 @@ di < e >: la coppia < > prende i due byte della word bassa, la coppia
 << vale come ` (bank byte); >> è l'unico operatore davvero nuovo.
 Esempio 45GS02 (registro Q = A X Y Z, A meno significativo):
   lda #<v / ldx #>v / ldy #<<v / ldz #>>v
-Stato attuale (provato con v = $44332211): <v=$11, >v=$22, `v=$33, il
+Prima della Fase 11 (provato con v = $44332211): <v=$11, >v=$22, `v=$33, il
 byte 3 solo con v >> 24. >`v prende i bit 8-23, quindi >>`v dà $33.
-Oggi #>>v si legge >(>v) e vale 0 senza avvisi; #<<v vale il byte 0.
+Prima #>>v si leggeva >(>v) e valeva 0 senza avvisi. #<<v valeva il byte 0.
 Regole:
 - Solo in posizione unaria: gli shift binari a << b e a >> b non cambiano.
 - Su bytes e float MBF (pf32/pf40) l'ordine è quello in memoria, come per
@@ -572,6 +572,16 @@ in operobj.c/oper_e.h e nei calc1 dei tipi (int, bits, bytes, float,
 address, code, gap, str, bool), circa 40 righe; poi test e documentazione.
 Prove: interi positivi e negativi, indirizzi, bytes, pf32/pf40, immediati
 fuori misura, shift binari invariati, tutte le CPU.
+
+STATO (2026-12-15): FATTA. Rapporto in roadMap/fase11_rapporto.txt.
+- In posizione unaria << equivale al bank byte ` e >> seleziona i bit
+  24-31. Shift binari e assegnamenti invariati. Avviso -Wpriority su
+  >>`, >>< e <<>. La modalita' TASM resta invariata.
+- pf40 restituisce tutti e cinque i byte MBF. pf32 restituisce i primi
+  quattro. Su stringhe di byte si leggono le posizioni da 0 a 3.
+- Esempi in examples/bytes11. Prove in test/tools/test_phase11.py.
+  Guida -h, -? e --help aggiornata alle fasi 0-11.
+- clean rimuove anche 65tass su Linux e 65tass.exe su Windows.
 
 Fase 12 – Profiler from Oscar64
 

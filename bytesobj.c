@@ -1052,6 +1052,7 @@ static MUST_CHECK Obj *calc1(oper_t op) {
     Obj *tmp;
     unsigned int u;
     switch (op->op) {
+    case O_BYTE3:
     case O_BANK:
     case O_HIGHER:
     case O_LOWER:
@@ -1061,6 +1062,7 @@ static MUST_CHECK Obj *calc1(oper_t op) {
         u = (v1->len > 0 || v1->len < ~0) ? v1->data[0] : 0;
         if (v1->len > 1 || v1->len < ~1) u |= (unsigned int)v1->data[1] << 8;
         if (v1->len > 2 || v1->len < ~2) u |= (unsigned int)v1->data[2] << 16; /* 65tass: was << 8 (bank byte lost) */
+        if (v1->len > 3 || v1->len < ~3) u |= (unsigned int)v1->data[3] << 24;
         return bits_calc1(op->op, (v1->len < 0) ? ~u : u);
     case O_POS: return val_reference(Obj(v1));
     case O_INV:

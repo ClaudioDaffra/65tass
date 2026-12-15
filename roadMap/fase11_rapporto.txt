@@ -1,0 +1,108 @@
+65TASS - FASE 11 (OPERATORI DI BYTE A 32 BIT)
+============================================
+
+Rapporto del 2026-12-15. Base 65tass 1.60.3243+ dopo la Fase 10.
+
+1. RISULTATO
+------------
+Nelle espressioni normali di 65tass i quattro selettori restituiscono
+ciascuno otto bit. Per value = $44332211 si ottiene
+
+  Operatore    Bit       Risultato    Registro del Q su 45GS02
+  <value        0-7         $11        A
+  >value        8-15        $22        X
+  <<value      16-23        $33        Y
+  >>value      24-31        $44        Z
+
+  ./65tass -b -L loadq.lst -o loadq.bin examples/bytes11/loadq.asm
+
+          .cpu "45gs02"
+          * = $1000
+  value   = $44332211
+          lda #<value     ; a9 11
+          ldx #>value     ; a2 22
+          ldy #<<value    ; a0 33
+          ldz #>>value    ; a3 44
+          stq $20         ; 42 42 85 20
+          rts             ; 60
+  data    .dword value    ; 11 22 33 44
+
+Verificati i byte del programma assemblato e del listing. Non e' stato
+eseguito codice su un MEGA65 fisico.
+
+2. ESPRESSIONI E COMPATIBILITA'
+-------------------------------
+In posizione unaria << equivale a `. >> seleziona il byte 3. Hanno la
+stessa precedenza di < e >. Per esempio >>v+1 significa >>(v+1).
+Per incrementare il byte gia' estratto si scrive (>>v)+1.
+Restano invariati a << b, a >> b, <<=, >>= e gli operatori <> >` ><.
+Il lettore separato di -T / --tasm-compatible resta invariato.
+
+Prima della Fase 11, <<v equivaleva a <(<v) e >>v a >(>v).
+Con 64tass #>>v puo' produrre zero senza errori. Per sorgenti condivisi
+usare #<(v >> 16) e #<(v >> 24). Per recuperare il vecchio risultato
+di >>`v scrivere <<v oppure >(>`v). I prefissi >>`, >>< e <<> generano
+un avviso -Wpriority. -Werror=priority lo promuove a errore e
+-Wno-priority lo disattiva. Il nome e la posizione compaiono anche
+nel file --error-json.
+
+I selettori lavorano sui bit del numero indipendentemente da .bigdword
+o .dword. I negativi usano i bit in complemento a due. Su un'etichetta
+si legge l'indirizzo logico della CPU. Sul 65816 << restituisce il banco
+e >> vale zero. Su 4510 e 45GS02 entrambi valgono zero per le etichette
+a 16 bit, anche se il file usa un offset fisico maggiore. Una costante
+come $8123456 mantiene tutti i bit e >>$8123456 vale $08.
+
+3. BYTE E MBF
+-------------
+  ./65tass -b -L mbf.lst -o mbf.bin examples/bytes11/mbf.asm
+
+Su bytes e stringhe codificate, i quattro selettori leggono le posizioni
+0, 1, 2 e 3 in ordine di memoria. Nella Fase 10 esistevano il convertitore
+MBF a cinque byte e il suffisso pf32. E' stato aggiunto pf40 usando lo
+stesso convertitore. Il letterale decimale deve includere il punto.
+
+  short   = 1.24pf32
+  full    = 1.24pf40
+          .byte <short, >short, <<short, >>short        ; 81 1e b8 51
+          .byte <full, >full, <<full, >>full, full[4]   ; 81 1e b8 51 eb
+          .text full                                   ; 81 1e b8 51 eb
+
+4. MODIFICHE AI SORGENTI
+------------------------
+eval.c riconosce i prefissi in posizione di operando e il suffisso pf40.
+oper_e.h e operobj.c aggiungono O_BYTE3. << riusa O_BANK.
+bitsobj.c estrae il nuovo byte e bytesobj.c legge il quarto byte quando
+presente. Gli altri tipi inoltrano l'operazione come per il byte di banco.
+Aggiornate le diagnostiche in obj.c, error.c ed error.h e la guida in
+arguments.c. Aggiornati NEWS, i tre README, 64tass.1, test e roadmap.
+
+5. CLEAN SU LINUX E WINDOWS
+--------------------------
+  make -f makefileLinuxGCC clean
+  make -f makefileWindowsMingw clean
+  nmake /f makefileWindowsCL clean
+
+Il primo rimuove gli oggetti Linux e 65tass. MinGW rimuove i propri
+*.mingw.o e 65tass.exe. NMAKE rimuove solo gli .obj del progetto e
+65tass.exe. distclean conserva lo stesso effetto. Le due build Windows
+condividono il nome 65tass.exe. Usare directory diverse per conservare
+entrambe le versioni. Prove ripetute su copie temporanee, controllando
+che i file estranei e gli oggetti dell'altra piattaforma restino intatti.
+
+6. VERIFICHE
+------------
+  make -f makefileLinuxGCC -j4 CC=gcc test
+  python3 -I test/tools/test_phase11.py -v
+  python.exe -I test/tools/test_phase11.py -v
+
+Ubuntu/WSL con GCC, 163 prove superate e 0 fallite. Le 152 prove
+precedenti includono il controllo di -h, -? e --help, aggiornato alle
+fasi 0-11. Le 11 nuove prove verificano tutti i selettori CPU, interi
+positivi e negativi, sequenze, float, indirizzi, immediati fuori misura,
+etichette, precedenza, shift e avvisi. Confrontati inoltre i quattro byte
+di 500 interi con segno con i 32 bit bassi calcolati in Python.
+
+Su Windows le 11 prove della Fase 11 sono passate con entrambi i binari,
+MSVC x64 e MinGW i686. Restano i 7 avvisi di compilazione MSVC gia'
+presenti nella Fase 10. Nessun nuovo avviso di compilazione.

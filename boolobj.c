@@ -129,6 +129,7 @@ static MUST_CHECK Obj *calc1(oper_t op) {
     Str *v;
     if (diagnostics.strict_bool && op->op != O_LNOT) err_msg_bool_oper(op);
     switch (op->op) {
+    case O_BYTE3:
     case O_BANK:
     case O_HIGHER:
     case O_LOWER:

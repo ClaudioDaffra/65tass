@@ -217,7 +217,8 @@ typedef enum Float_formats {
     FLOAT_FORMAT_F124,
     FLOAT_FORMAT_F168,
     FLOAT_FORMAT_F248,
-    FLOAT_FORMAT_PF32
+    FLOAT_FORMAT_PF32,
+    FLOAT_FORMAT_PF40
 } Float_formats;
 
 static bool float_format_end(uint8_t c)
@@ -241,6 +242,8 @@ static Float_formats get_float_format_suffix(void)
         format = FLOAT_FORMAT_F248; length = 5;
     } else if (p[2] == '3' && p[3] == '2' && float_format_end(p[4])) {
         format = FLOAT_FORMAT_PF32; length = 4;
+    } else if (p[2] == '4' && p[3] == '0' && float_format_end(p[4])) {
+        format = FLOAT_FORMAT_PF40; length = 4;
     } else if (p[2] == '8' && p[3] == '8' && float_format_end(p[4])) {
         format = FLOAT_FORMAT_F88; length = 4;
     }
@@ -292,15 +295,16 @@ static MUST_CHECK Obj *encode_float_format(Obj *v1, Obj *v2, size_t len,
     unsigned int bits;
     if (v->obj != FLOAT_OBJ) return v;
     real = negative ? -Float(v)->real : Float(v)->real;
-    if (format == FLOAT_FORMAT_PF32) {
+    if (format == FLOAT_FORMAT_PF32 || format == FLOAT_FORMAT_PF40) {
         uint8_t mbf[5];
+        unsigned int count = (format == FLOAT_FORMAT_PF32) ? 4 : 5;
         Bytes *bytes;
         bool converted = convert_f64_to_mbf40(real, mbf);
         val_destroy(v);
         if (!converted) return Obj(new_error(ERROR_NUMERIC_OVERF, epoint));
-        bytes = new_bytes(4);
-        bytes->len = 4;
-        memcpy(bytes->data, mbf, 4);
+        bytes = new_bytes(count);
+        bytes->len = count;
+        memcpy(bytes->data, mbf, count);
         return Obj(bytes);
     }
     {
@@ -1400,7 +1404,8 @@ static bool get_val2(struct eval_context_s *ev) {
         case O_BSWORD:  /* >< */
         case O_LOWER:   /* <  */
         case O_HIGHER:  /* >  */
-        case O_BANK:    /* `  */
+        case O_BANK:    /* ` or << */
+        case O_BYTE3:   /* >> */
         case O_STRING:  /* ^  */
         case O_INV:     /* ~  */
         case O_NEG:     /* -  */
@@ -1700,8 +1705,26 @@ static bool get_exp2(int stop) {
         case '*': op = O_SPLAT; break;
         case '!': op = O_LNOT;break;
         case '~': op = O_INV; break;
-        case '<': if (pline[lpoint.pos + 1] == '>') {lpoint.pos++;op = O_WORD;} else op = O_LOWER; goto priocheck;
-        case '>': if (pline[lpoint.pos + 1] == '`') {lpoint.pos++;op = O_HWORD;} else if (pline[lpoint.pos + 1] == '<') {lpoint.pos++;op = O_BSWORD;} else op = O_HIGHER; goto priocheck;
+        case '<':
+        case '>':
+            /* Operand position only. Binary shifts are parsed below. */
+            if (pline[lpoint.pos + 1] == ch) {
+                uint8_t next = pline[lpoint.pos + 2];
+                if (diagnostics.priority) {
+                    if (ch == '>' && next == '`') err_msg_byte_prefix(">>`", &epoint);
+                    if (ch == '>' && next == '<') err_msg_byte_prefix(">><", &epoint);
+                    if (ch == '<' && next == '>') err_msg_byte_prefix("<<>", &epoint);
+                }
+                lpoint.pos++;
+                op = ch == '<' ? O_BANK : O_BYTE3;
+            } else if (ch == '<' && pline[lpoint.pos + 1] == '>') {
+                lpoint.pos++; op = O_WORD;
+            } else if (ch == '>' && pline[lpoint.pos + 1] == '`') {
+                lpoint.pos++; op = O_HWORD;
+            } else if (ch == '>' && pline[lpoint.pos + 1] == '<') {
+                lpoint.pos++; op = O_BSWORD;
+            } else op = ch == '<' ? O_LOWER : O_HIGHER;
+            goto priocheck;
         case '#': op = (pline[lpoint.pos + 1] == '+' || pline[lpoint.pos + 1] == '-') ? O_HASH_SIGNED : O_HASH; goto priocheck;
         case '`': op = O_BANK; goto priocheck;
         case '^':

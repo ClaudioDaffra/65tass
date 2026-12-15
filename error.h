@@ -103,6 +103,7 @@ extern void err_msg_alignblk(address_t, address_t, linepos_t);
 extern void err_msg_page(address_t, address_t, uval_t, linepos_t);
 extern void err_msg_page_cross(address_t, address_t, uval_t, linepos_t);
 extern void err_msg_priority(const struct Oper *, linepos_t);
+extern void err_msg_byte_prefix(const char *, linepos_t);
 extern void err_msg_alias(uint32_t, uint32_t, linepos_t);
 extern void err_msg_deprecated(Error_types, linepos_t);
 extern void err_msg_unknown_char(unichar_t, linepos_t);

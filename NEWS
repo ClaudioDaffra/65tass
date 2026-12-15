@@ -1,4 +1,16 @@
 
+65tass 2026-12-15 (road map phase 11)
+=====================================
+
+new	Unary << selects bits 16-23 (the bank byte) and unary >> selects
+	bits 24-31. Binary shifts and shift assignments are unchanged.
+	Older sources that nested two < or > operators need parentheses.
+	-Wpriority warns about ambiguous prefixes such as >>`.
+new	The pf40 suffix exposes all five MBF bytes. Use .text to store them.
+add	Updated help, manuals, examples/bytes11 and phase 11 tests.
+fix	clean now removes the executable as well as the selected build's
+	object files on Linux, MinGW and MSVC. distclean remains an alias.
+
 65tass 2026-12-15 (road map phase 10)
 =====================================
 

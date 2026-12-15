@@ -226,7 +226,6 @@ wchar.mingw.o: wchar.c wchar.h inttypes.h
 .PHONY: clean distclean
 
 clean:
-	-$(RM) $(OBJS)
+	$(RM) $(OBJS) $(TARGET)
 
 distclean: clean
-	-$(RM) $(TARGET)

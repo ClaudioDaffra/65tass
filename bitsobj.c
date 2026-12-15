@@ -808,6 +808,7 @@ static MUST_CHECK Obj *bits_from_int(const Int *v1, linepos_t epoint) {
 
 MUST_CHECK Obj *bits_calc1(Oper_types op, unsigned int val) {
     switch (op) {
+    case O_BYTE3: val >>= 8; FALL_THROUGH; /* fall through */
     case O_BANK: val >>= 8; FALL_THROUGH; /* fall through */
     case O_HIGHER: val >>= 8; FALL_THROUGH; /* fall through */
     case O_LOWER:
@@ -847,6 +848,7 @@ static MUST_CHECK Obj *calc1(oper_t op) {
     Bits *v1 = Bits(op->v1);
     Obj *tmp, *v;
     switch (op->op) {
+    case O_BYTE3:
     case O_BANK:
     case O_HIGHER:
     case O_LOWER:

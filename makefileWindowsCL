@@ -220,7 +220,6 @@ variables.obj: variables.c variables.h stdbool.h inttypes.h unicode.h \
 wchar.obj: wchar.c wchar.h inttypes.h
 
 clean:
-	-if exist *.obj $(RM) *.obj
+	@for %i in ($(OBJS) $(TARGET)) do @if exist %i $(RM) %i
 
 distclean: clean
-	-if exist $(TARGET) $(RM) $(TARGET)

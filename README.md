@@ -40,8 +40,9 @@ the native Linux build. MSVC uses `.obj`. Both Windows builds produce
 
 If no target is given it just compiles the binary. Other useful targets:
 
-- clean: deletes all objects
-- distclean: delete the binary as well
+- clean: removes the selected build's objects and executable (`65tass` on
+  Linux or `65tass.exe` on Windows)
+- distclean: same as clean
 - test: build and run the assembly and runner tests (`makefileLinuxGCC`)
 
 These targets assume that "prefix" is set otherwise the destination will be
@@ -96,9 +97,9 @@ They are aliases for `.byte`/`.char`, `.word`/`.sint`, `.long`/`.lint`, and
 For floating-point output, `.f88`, `.f124`, `.f168`, and `.f248` write signed
 8.8, 12.4, 16.8, and 24.8 fixed-point values, while `.f32` writes a 32-bit
 IEEE-754 single-precision value. A decimal literal can instead carry a
-`pf88`, `pf124`, `pf168`, `pf248`, or `pf32` suffix; it evaluates to the
-corresponding bytes and can be stored with the matching integer directive.
-`pf32` uses the first four bytes of the five-byte Microsoft MBF/F40 encoding.
+`pf88`, `pf124`, `pf168`, `pf248`, `pf32` or `pf40` suffix.
+`pf32` uses the first four bytes of the Microsoft MBF/F40 encoding.
+`.text 1.24pf40` writes all five bytes in C64 BASIC order.
 
 The command-line conversion helpers `-f32tof40`/`-f64tof40` and
 `-f32tof8.8`, `-f32tof12.4`, `-f32tof16.8`, `-f32tof24.8` (with analogous
@@ -349,6 +350,27 @@ range to the same storage in both banks. This example assumes data bank 0.
 Only unindexed data accesses can use the mirror. The declaration leaves
 symbol values, jump destinations and output addresses unchanged. See
 [examples/formats10](examples/formats10) and the reference manual.
+
+## Extracting four bytes
+
+In the normal expression parser, use these prefixes to load the four
+bytes of a value. The following example targets the 45GS02.
+
+    value = $44332211
+        lda #<value     ; $11, bits 0-7
+        ldx #>value     ; $22, bits 8-15
+        ldy #<<value    ; $33, bits 16-23 (bank byte)
+        ldz #>>value    ; $44, bits 24-31
+
+The binary shifts `a << b` and `a >> b` retain their meaning. For byte
+strings and MBF literals the prefixes read offsets 0 through 3 in memory
+order. Use `full[4]` for the fifth byte of `full = 1.24pf40`. Labels use
+the CPU address. For instance, a 16-bit CPU label has zero in bytes 2 and 3.
+
+**Compatibility** Older 65tass and 64tass can silently read `#>>value`
+as `#>(>value)`, yielding zero. Use `#<(value >> 24)` for portable code.
+Parenthesize nested unary operators when that was the intent. See the
+[assembly examples](examples/bytes11) and the extraction table in README.txt.
 
 ## Tests
 

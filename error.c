@@ -1316,6 +1316,7 @@ void err_msg_bool_oper(oper_t op) {
     case O_BSWORD:
     case O_LOWER:
     case O_HIGHER:
+    case O_BYTE3:
     case O_BANK:
     case O_STRING:
     case O_INV:
@@ -1446,6 +1447,16 @@ void err_msg_page_cross(address_t at, address_t by, uval_t size, linepos_t epoin
     bool more = new_error_msg2(diagnostic_errors.page, epoint);
     sprintf(line,"crossing of %" PRIuval " byte page at $%04" PRIxaddress " by %" PRIuaddress " bytes [-Wpage]", size, at, by);
     adderror(line);
+    if (more) new_error_msg_more();
+}
+
+void err_msg_byte_prefix(const char *prefix, linepos_t epoint) {
+    bool more = new_error_msg2(diagnostic_errors.priority, epoint);
+    adderror("ambiguous prefix '");
+    adderror(prefix);
+    adderror("', parenthesize byte extractions");
+    if (prefix[2] == '`') adderror(" or use '<<' for byte 2");
+    adderror(" [-Wpriority]");
     if (more) new_error_msg_more();
 }
 

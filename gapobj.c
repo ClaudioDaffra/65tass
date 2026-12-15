@@ -63,6 +63,7 @@ static MUST_CHECK Obj *function(oper_t op) {
 
 static MUST_CHECK Obj *calc1(oper_t op) {
     switch (op->op) {
+    case O_BYTE3:
     case O_BANK:
     case O_HIGHER:
     case O_LOWER:

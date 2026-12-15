@@ -426,6 +426,7 @@ static MUST_CHECK Obj *calc1(oper_t op) {
     Obj *v, *tmp;
     switch (op->op) {
     case O_LNOT:
+    case O_BYTE3:
     case O_BANK:
     case O_HIGHER:
     case O_LOWER:

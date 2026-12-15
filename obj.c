@@ -73,6 +73,7 @@ MUST_CHECK Obj *obj_oper_error(oper_t op) {
     case O_BSWORD:
     case O_LOWER:
     case O_HIGHER:
+    case O_BYTE3:
     case O_BANK:
     case O_STRING:
     case O_INV:

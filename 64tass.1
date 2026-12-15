@@ -553,13 +553,19 @@ Do not write the source map files.
 .SS Other options
 .TP 0.5i
 \fB\-h\fR, \fB\-?\fR, \fB\-\-help\fR
-Show command line options and the quick guide to phases 0 through 10.
+Show command line options and the quick guide to phases 0 through 11.
 .TP 0.5i
 \fB\-\-usage\fR
 Give a short usage message. Prints short help about command line options.
 .TP 0.5i
 \fB\-V\fR, \fB\-\-version\fR
 Print program version.
+.SH "BYTE EXTRACTION"
+The unary prefixes <, >, << and >> select bytes 0 through 3 in order
+of increasing significance. Binary shifts retain their meaning.
+Older assemblers may silently assemble #>>v as zero. For portability
+use #<(v >> 24). The pf40 suffix produces all five MBF bytes.
+See examples/bytes11 and README.txt.
 .SH "DATA DIRECTIVES"
 Use .bigword, .biglong and .bigdword for big-endian unsigned values
 of 16, 24 and 32 bits. Signed forms are .bigsint, .biglint and .bigdint.

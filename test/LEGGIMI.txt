@@ -1,4 +1,4 @@
-65TASS - SUITE DI TEST (Fasi 0-10 della road map)
+65TASS - SUITE DI TEST (Fasi 0-11 della road map)
 ================================================
 
 Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
@@ -24,7 +24,8 @@ COME SI USA (dalla radice del progetto, anche in WSL)
   python3 -I test/tools/test_incremental.py  build incrementale, Make e help
   python3 -I test/tools/test_phase9.py  debugger, profilo CPU, server LSP
   python3 -I test/tools/test_phase10.py  big-endian, banchi 65816, colori
-  ./65tass -h                          guida rapida alle fasi 0-10
+  python3 -I test/tools/test_phase11.py  selettori di byte, shift e MBF
+  ./65tass -h                          guida rapida alle fasi 0-11
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
@@ -242,7 +243,7 @@ BUILD INCREMENTALE (FASE 8)
   Altre prove coprono include annidati, file binari, ordine di -I,
   opzioni, file @, eseguibile, output multipli, regole danneggiate,
   nomi con spazi, # e $, errori e flussi. Verifica anche che -h, -?
-  e --help coincidano e mostrino tutte le fasi dalla 0 alla 10.
+  e --help coincidano e mostrino tutte le fasi dalla 0 alla 11.
   Il target test del makefileLinuxGCC esegue queste prove con GNU Make.
 
 VICE ED EDITOR (FASE 9)
@@ -294,6 +295,32 @@ FORMATI E TIPI (FASE 10)
     ./65tass -b -L big.lst -o big.bin examples/formats10/bigendian.asm
     ./65tass -b -L mirror.lst -o mirror.bin examples/formats10/mirror.asm
 
+OPERATORI DI BYTE A 32 BIT (FASE 11)
+  make -f makefileLinuxGCC test comprende test/tools/test_phase11.py.
+  Per ripetere queste prove su Linux o Windows, rispettivamente
+
+    python3 -I test/tools/test_phase11.py -v
+    python.exe -I test/tools/test_phase11.py -v
+
+  Il test legge ASM se l'eseguibile si trova fuori dal progetto.
+  Controlla byte, interi negativi, etichette, indirizzi logici, MBF,
+  precedenza, shift e avvisi -Wpriority con tutte le opzioni CPU
+  per la selezione dei quattro byte. Per provare gli esempi
+
+    ./65tass -b -L loadq.lst -o loadq.bin examples/bytes11/loadq.asm
+    ./65tass -b -L mbf.lst -o mbf.bin examples/bytes11/mbf.asm
+
+  Con $44332211, LDA, LDX, LDY e LDZ caricano $11, $22, $33 e $44.
+  Con 1.24pf40 la sequenza scritta da .text e' 81 1e b8 51 eb.
+
+PULIZIA DELLA BUILD
+  I seguenti comandi eliminano gli oggetti della build scelta e anche
+  il suo eseguibile. distclean ha lo stesso effetto di clean.
+
+    make -f makefileLinuxGCC clean      oggetti Linux e 65tass
+    make -f makefileWindowsMingw clean  oggetti *.mingw.o e 65tass.exe
+    nmake /f makefileWindowsCL clean    oggetti MSVC e 65tass.exe
+
 PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   python3 -I test/tools/test_runner.py
   In una copia temporanea di layout/gap modifica un byte, la dimensione
@@ -326,4 +353,4 @@ NOTE
     roadMap/fase4_rapporto.txt, roadMap/fase5_rapporto.txt,
     roadMap/fase6_rapporto.txt, roadMap/fase7_rapporto.txt,
     roadMap/fase8_rapporto.txt, roadMap/fase9_rapporto.txt,
-    roadMap/fase10_rapporto.txt.
+    roadMap/fase10_rapporto.txt, roadMap/fase11_rapporto.txt.

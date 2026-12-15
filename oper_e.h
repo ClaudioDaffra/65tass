@@ -67,7 +67,8 @@ typedef enum Oper_types {
     O_BSWORD,        /* ><    */
     O_LOWER,         /* <     */
     O_HIGHER,        /* >     */
-    O_BANK,          /* `     */
+    O_BANK,          /* ` <<  */
+    O_BYTE3,         /* >>    */
     O_STRING,        /* ^     */
     O_LOR,           /* ||    */
     O_LXOR,          /* ^^    */

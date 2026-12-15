@@ -75,6 +75,7 @@ Oper operators[] = {
     { {NULL, 0}, "low byte '<", O_LOWER, 4, 1},
     { {NULL, 0}, "high byte '>", O_HIGHER, 4, 1},
     { {NULL, 0}, "bank byte '`", O_BANK, 4, 1},
+    { {NULL, 0}, "byte 3 '>>", O_BYTE3, 4, 2},
     { {NULL, 0}, "decimal string '^", O_STRING, 4, 1},
     { {NULL, 0}, "logical or '||", O_LOR, 5, 2},
     { {NULL, 0}, "logical xor '^^", O_LXOR, 6, 2},
