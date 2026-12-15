@@ -195,6 +195,37 @@ Append to dependencies file instead of overwriting it.
 .TP 0.5i
 \fB\-\-make\-phony\fR
 Enable phony target generation for dependencies.
+.SS NMOS 6502/6510 CPU profiling
+.TP 0.5i
+\fB\-\-profile\fR
+Assemble and profile in memory. Give an explicit output file to save the
+assembled program. Profiling always executes, even with incremental builds.
+.TP 0.5i
+\fB\-\-profile\-prg\fR
+Profile one CBM PRG with a two-byte load address.
+.TP 0.5i
+\fB\-\-profile\-start\fR=\fIpc\fR, \fB\-\-profile\-stop\fR=\fIpc\fR
+Start at a label or address and stop before the selected instruction.
+The default entry is the lowest loaded address or a simple BASIC SYS target.
+BRK stops before execution. An outer RTS or RTI ends the run.
+.TP 0.5i
+\fB\-\-profile\-cycles\fR=\fIn\fR, \fB\-\-profile\-frames\fR=\fIn\fR
+Set a cycle or frame budget. Default one million CPU cycles. A frame
+budget implies PAL and replaces the default. The smaller explicit limit wins.
+.TP 0.5i
+\fB\-\-profile\-report\fR=\fIfile\fR, \fB\-\-profile\-top\fR=\fIn\fR
+Write the profile to a file (default standard output) and limit each ranking.
+Self and inclusive costs use all simulated cycles as the denominator.
+Interrupts are accounted separately. Combine with an optimization report
+to weight estimates by execution count.
+.TP 0.5i
+\fB\-\-profile\-raster\fR=\fIpal|ntsc\fR, \fB\-\-profile\-vector\fR=\fIaddr\fR
+Model raster IRQs using a direct vector at $fffe by default. Report
+nested IRQs on consecutive lines as double raster pairs. Check timings
+on hardware or in VICE. The model omits VIC-II stalls, banking, ROM and CIA.
+.TP 0.5i
+\fB\-\-profile\-labels\fR=\fIfile\fR, \fB\-\-profile\-map\fR=\fIfile\fR
+Read VICE labels and a 65tass source map for a PRG.
 .SS Diagnostic options
 .TP 0.5i
 \fB\-E\fR \fIfile\fR, \fB\-\-error\fR=\fIfile\fR
@@ -553,7 +584,7 @@ Do not write the source map files.
 .SS Other options
 .TP 0.5i
 \fB\-h\fR, \fB\-?\fR, \fB\-\-help\fR
-Show command line options and the quick guide to phases 0 through 11.
+Show command line options and the quick guide to phases 0 through 12.
 .TP 0.5i
 \fB\-\-usage\fR
 Give a short usage message. Prints short help about command line options.

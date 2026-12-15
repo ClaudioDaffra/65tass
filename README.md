@@ -279,6 +279,41 @@ rebuilds both programs. See README.txt for the dependency file format
 and limitations. Use `./65tass -h` or `./65tass --help` for the quick
 guide to all implemented phases.
 
+## Built-in NMOS 6502/6510 profiler
+
+Run an assembly project or a CBM PRG in the CPU simulator. Start with
+[three working examples](examples/profile12). No external emulator is needed.
+
+    ./65tass --profile --opt-report=opt.txt examples/profile12/functions.asm
+    ./65tass --profile --profile-frames=3 examples/profile12/raster.asm
+    ./65tass --profile --profile-frames=200 --profile-top=20 \
+        --profile-report=irq.txt examples/profile12/double_irq.asm
+
+In the first example, `update` runs 100 times. Its own instructions use
+1,700 cycles (40.47%). Including `draw` brings the cost to 3,100 cycles
+(73.79% of 4,201). The phase 7 suggestion saves an estimated 9 cycles per
+call, or 900 cycles for this run. Review stack use before changing the code.
+
+The function table ranks entry points, JSR targets and IRQ handlers. It
+reports calls, self and inclusive costs, shares of total CPU time, average,
+peak and unfinished calls. Inclusive percentages overlap. IRQs have their
+own cost, separate from the interrupted function. The raster table shows
+the delay before interrupt entry and the combined cost of nested IRQs on
+successive lines. The timeline shows the first 128 IRQs. Totals cover the
+entire run. Use `--profile-raster=ntsc` to override the PAL frame default.
+
+Save a PRG with labels and a source map to profile it again later.
+
+    ./65tass -o demo.prg --vice-labels -l demo.lbl --source-map=demo.map \
+        examples/profile12/functions.asm
+    ./65tass --profile-prg --profile-labels=demo.lbl --profile-map=demo.map \
+        --profile-start=start --profile-stop=done demo.prg
+
+Use `--profile-cycles=10000000` for longer runs. The default is one million
+cycles. A frame budget replaces that default. The CPU model omits ROM,
+bank switching, CIA timers, sprites and VIC-II bus stalls. Check raster
+stability with VICE or hardware. See README.txt for options and limits.
+
 ## VICE debugger, CPU profiles and editor support
 
 Build `./65tass` first. The two Python tools use the standard library.

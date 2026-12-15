@@ -1,0 +1,53 @@
+65tass NMOS 6502/6510 CPU profile
+Start=$1000  PC=$1008  Stop=BRK (before execution)
+Instructions=901  Cycles=4201  Budget=1000000
+A=$64 X=$00 Y=$00 SP=$ff P=$26
+
+Functions by inclusive cycles (percent of all CPU cycles)
+Kind  PC        Calls         Self   Self%    Inclusive   Incl%      Avg     Peak  Partial  Name
+MAIN  $1000         1         1101  26.21%         4201 100.00%   4201.0     4201        0  start
+JSR   $1009       100         1700  40.47%         3100  73.79%     31.0       31        0  update
+JSR   $100f       100         1400  33.33%         1400  33.33%     14.0       14        0  draw
+Self includes JSR at the caller. Inclusive adds callees, excluding interrupts.
+Inclusive shares overlap. Avg and Peak include partial calls. IRQ entry costs 7 cycles.
+
+Opcodes
+  Executions       Cycles    CPU%  Byte Mnemonic
+         200         1200  28.56%  $20  jsr
+         200         1200  28.56%  $60  rts
+         100          500  11.90%  $9d  sta
+         100          500  11.90%  $e6  inc
+         100          300   7.14%  $a5  lda
+         100          299   7.12%  $d0  bne
+         100          200   4.76%  $ca  dex
+           1            2   0.05%  $a2  ldx
+
+Instructions
+  Executions       Cycles    CPU%  PC    Op   Symbol and source
+         100          600  14.28%  $1002 jsr  loop examples/profile12/functions.asm:4
+         100          600  14.28%  $100b jsr  - examples/profile12/functions.asm:10
+         100          600  14.28%  $100e rts  - examples/profile12/functions.asm:11
+         100          600  14.28%  $1014 rts  - examples/profile12/functions.asm:15
+         100          500  11.90%  $1009 inc  update examples/profile12/functions.asm:9
+         100          500  11.90%  $1011 sta  - examples/profile12/functions.asm:14
+         100          300   7.14%  $100f lda  draw examples/profile12/functions.asm:13
+         100          299   7.12%  $1006 bne  - examples/profile12/functions.asm:6
+         100          200   4.76%  $1005 dex  - examples/profile12/functions.asm:5
+           1            2   0.05%  $1000 ldx  start examples/profile12/functions.asm:3
+
+Optimization hints
+Most CPU cycles at $1002 (14.28%).
+$100e examples/profile12/functions.asm:11  replace previous JSR and this RTS with JMP if stack use permits (estimate: 9 x 100 = 900 cycles)
+
+Source lines
+Instructions       Cycles    CPU%  File:line
+         100          600  14.28%  examples/profile12/functions.asm:4
+         100          600  14.28%  examples/profile12/functions.asm:10
+         100          600  14.28%  examples/profile12/functions.asm:11
+         100          600  14.28%  examples/profile12/functions.asm:15
+         100          500  11.90%  examples/profile12/functions.asm:9
+         100          500  11.90%  examples/profile12/functions.asm:14
+         100          300   7.14%  examples/profile12/functions.asm:13
+         100          299   7.12%  examples/profile12/functions.asm:6
+         100          200   4.76%  examples/profile12/functions.asm:5
+           1            2   0.05%  examples/profile12/functions.asm:3

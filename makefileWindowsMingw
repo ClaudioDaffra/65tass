@@ -7,7 +7,7 @@ OBJS = 64tass.mingw.o opcodes.mingw.o str.mingw.o avl.mingw.o my_getopt.mingw.o 
  registerobj.mingw.o dictobj.mingw.o namespaceobj.mingw.o operobj.mingw.o gapobj.mingw.o typeobj.mingw.o noneobj.mingw.o \
  longjump.mingw.o wchar.mingw.o math.mingw.o arguments.mingw.o optimizer.mingw.o opt_bit.mingw.o labelobj.mingw.o \
  errorobj.mingw.o macroobj.mingw.o mfuncobj.mingw.o symbolobj.mingw.o anonsymbolobj.mingw.o memblocksobj.mingw.o \
- foldobj.mingw.o main.mingw.o console.mingw.o encobj.mingw.o argvalues.mingw.o cycles.mingw.o sourcemap.mingw.o memcheck.mingw.o analysis.mingw.o incremental.mingw.o
+ foldobj.mingw.o main.mingw.o console.mingw.o encobj.mingw.o argvalues.mingw.o cycles.mingw.o sourcemap.mingw.o memcheck.mingw.o analysis.mingw.o incremental.mingw.o profile.mingw.o profile_cpu.mingw.o
 LDLIBS = -lm
 LANG = C
 CFLAGS = -O2 -march=i686
@@ -28,7 +28,7 @@ $(TARGET): $(OBJS)
 64tass.mingw.o: 64tass.c 64tass.h attributes.h stdbool.h inttypes.h wait_e.h \
  error.h errors_e.h opcodes.h eval.h oper_e.h values.h section.h avl.h \
  str.h encoding.h file.h variables.h macro.h instruction.h unicode.h \
- listing.h optimizer.h arguments.h ternary.h opt_bit.h longjump.h mem.h \
+ listing.h optimizer.h arguments.h profile.h ternary.h opt_bit.h longjump.h mem.h \
  unicodedata.h main.h argvalues.h version.h listobj.h obj.h codeobj.h floatobj.h \
  strobj.h addressobj.h boolobj.h bytesobj.h intobj.h bitsobj.h \
  functionobj.h namespaceobj.h operobj.h gapobj.h typeobj.h noneobj.h \
@@ -36,34 +36,34 @@ $(TARGET): $(OBJS)
  symbolobj.h anonsymbolobj.h dictobj.h encobj.h cycles.h sourcemap.h memcheck.h analysis.h incremental.h
 addressobj.mingw.o: addressobj.c addressobj.h obj.h attributes.h inttypes.h \
  values.h stdbool.h error.h errors_e.h eval.h oper_e.h variables.h \
- arguments.h boolobj.h strobj.h intobj.h typeobj.h noneobj.h errorobj.h \
+ arguments.h profile.h boolobj.h strobj.h intobj.h typeobj.h noneobj.h errorobj.h \
  floatobj.h bitsobj.h bytesobj.h registerobj.h codeobj.h
 anonsymbolobj.mingw.o: anonsymbolobj.c anonsymbolobj.h obj.h attributes.h \
  inttypes.h eval.h stdbool.h oper_e.h values.h typeobj.h strobj.h
-arguments.mingw.o: arguments.c arguments.h stdbool.h inttypes.h 64tass.h \
+arguments.mingw.o: arguments.c arguments.h profile.h stdbool.h inttypes.h 64tass.h \
  attributes.h wait_e.h opcodes.h my_getopt.h error.h errors_e.h unicode.h \
  version.h
-argvalues.mingw.o: argvalues.c argvalues.h arguments.h stdbool.h inttypes.h \
+argvalues.mingw.o: argvalues.c argvalues.h arguments.h profile.h stdbool.h inttypes.h \
  64tass.h attributes.h wait_e.h eval.h oper_e.h error.h errors_e.h \
  values.h instruction.h namespaceobj.h obj.h
 avl.mingw.o: avl.c avl.h attributes.h stdbool.h
 bitsobj.mingw.o: bitsobj.c bitsobj.h obj.h attributes.h inttypes.h oper_e.h \
  math.h eval.h stdbool.h variables.h unicode.h error.h errors_e.h \
- arguments.h codeobj.h values.h boolobj.h floatobj.h strobj.h bytesobj.h \
+ arguments.h profile.h codeobj.h values.h boolobj.h floatobj.h strobj.h bytesobj.h \
  intobj.h listobj.h typeobj.h noneobj.h errorobj.h addressobj.h encobj.h \
  avl.h
 boolobj.mingw.o: boolobj.c boolobj.h obj.h attributes.h inttypes.h stdbool.h \
- eval.h oper_e.h error.h errors_e.h variables.h arguments.h floatobj.h \
+ eval.h oper_e.h error.h errors_e.h variables.h arguments.h profile.h floatobj.h \
  values.h strobj.h bitsobj.h intobj.h typeobj.h errorobj.h noneobj.h \
  functionobj.h
 bytesobj.mingw.o: bytesobj.c bytesobj.h obj.h attributes.h inttypes.h math.h \
- eval.h stdbool.h oper_e.h unicode.h variables.h arguments.h error.h \
+ eval.h stdbool.h oper_e.h unicode.h variables.h arguments.h profile.h error.h \
  errors_e.h boolobj.h floatobj.h values.h codeobj.h intobj.h strobj.h \
  bitsobj.h listobj.h typeobj.h noneobj.h errorobj.h addressobj.h encobj.h \
  avl.h
 codeobj.mingw.o: codeobj.c codeobj.h obj.h attributes.h inttypes.h values.h \
  stdbool.h eval.h oper_e.h mem.h 64tass.h wait_e.h section.h avl.h str.h \
- variables.h error.h errors_e.h arguments.h boolobj.h floatobj.h \
+ variables.h error.h errors_e.h arguments.h profile.h boolobj.h floatobj.h \
  namespaceobj.h listobj.h intobj.h bitsobj.h bytesobj.h gapobj.h \
  typeobj.h noneobj.h errorobj.h memblocksobj.h symbolobj.h addressobj.h \
  strobj.h
@@ -82,7 +82,7 @@ encoding.mingw.o: encoding.c encoding.h stdbool.h error.h attributes.h \
  errors_e.h inttypes.h ternary.h values.h 64tass.h wait_e.h str.h \
  encobj.h obj.h avl.h
 error.mingw.o: error.c error.h attributes.h stdbool.h errors_e.h inttypes.h \
- file.h 64tass.h wait_e.h unicode.h eval.h oper_e.h arguments.h opcodes.h \
+ file.h 64tass.h wait_e.h unicode.h eval.h oper_e.h arguments.h profile.h opcodes.h \
  section.h avl.h str.h macro.h strobj.h obj.h addressobj.h values.h \
  registerobj.h namespaceobj.h operobj.h typeobj.h labelobj.h errorobj.h \
  noneobj.h symbolobj.h anonsymbolobj.h console.h version.h
@@ -91,24 +91,24 @@ errorobj.mingw.o: errorobj.c errorobj.h obj.h attributes.h inttypes.h \
  file.h macro.h typeobj.h registerobj.h namespaceobj.h
 eval.mingw.o: eval.c eval.h attributes.h inttypes.h stdbool.h oper_e.h math.h \
  section.h avl.h str.h variables.h 64tass.h wait_e.h unicode.h error.h \
- errors_e.h values.h arguments.h optimizer.h unicodedata.h floatobj.h \
+ errors_e.h values.h arguments.h profile.h optimizer.h unicodedata.h floatobj.h \
  obj.h boolobj.h intobj.h bitsobj.h strobj.h codeobj.h bytesobj.h \
  addressobj.h listobj.h dictobj.h registerobj.h namespaceobj.h operobj.h \
  gapobj.h typeobj.h noneobj.h labelobj.h errorobj.h symbolobj.h \
  anonsymbolobj.h foldobj.h memblocksobj.h functionobj.h
 file.mingw.o: file.c file.h incremental.h stdbool.h inttypes.h wchar.h 64tass.h attributes.h \
- wait_e.h unicode.h error.h errors_e.h arguments.h unicodedata.h avl.h \
+ wait_e.h unicode.h error.h errors_e.h arguments.h profile.h unicodedata.h avl.h \
  str.h main.h
 floatobj.mingw.o: floatobj.c floatobj.h obj.h attributes.h inttypes.h values.h \
  math.h error.h stdbool.h errors_e.h eval.h oper_e.h variables.h \
- arguments.h boolobj.h codeobj.h strobj.h bytesobj.h intobj.h bitsobj.h \
+ arguments.h profile.h boolobj.h codeobj.h strobj.h bytesobj.h intobj.h bitsobj.h \
  operobj.h typeobj.h noneobj.h errorobj.h addressobj.h functionobj.h
 foldobj.mingw.o: foldobj.c foldobj.h obj.h attributes.h inttypes.h values.h \
  eval.h stdbool.h oper_e.h typeobj.h strobj.h errorobj.h errors_e.h \
  boolobj.h
 functionobj.mingw.o: functionobj.c functionobj.h obj.h attributes.h inttypes.h \
  math.h isnprintf.h eval.h stdbool.h oper_e.h variables.h error.h \
- errors_e.h file.h arguments.h instruction.h 64tass.h wait_e.h section.h \
+ errors_e.h file.h arguments.h profile.h instruction.h 64tass.h wait_e.h section.h \
  avl.h str.h floatobj.h values.h strobj.h listobj.h intobj.h boolobj.h \
  typeobj.h noneobj.h errorobj.h bytesobj.h dictobj.h addressobj.h \
  codeobj.h memblocksobj.h
@@ -116,12 +116,12 @@ gapobj.mingw.o: gapobj.c gapobj.h obj.h attributes.h inttypes.h eval.h \
  stdbool.h oper_e.h variables.h values.h strobj.h boolobj.h typeobj.h
 instruction.mingw.o: instruction.c instruction.h analysis.h attributes.h stdbool.h \
  inttypes.h opcodes.h 64tass.h wait_e.h section.h avl.h str.h file.h \
- listing.h error.h errors_e.h longjump.h arguments.h optimizer.h \
+ listing.h error.h errors_e.h longjump.h arguments.h profile.h optimizer.h \
  addressobj.h obj.h values.h listobj.h registerobj.h codeobj.h typeobj.h \
  noneobj.h errorobj.h oper_e.h memblocksobj.h eval.h cycles.h
 intobj.mingw.o: intobj.c intobj.h obj.h attributes.h inttypes.h math.h \
  unicode.h stdbool.h error.h errors_e.h eval.h oper_e.h variables.h \
- arguments.h boolobj.h floatobj.h values.h codeobj.h strobj.h bytesobj.h \
+ arguments.h profile.h boolobj.h floatobj.h values.h codeobj.h strobj.h bytesobj.h \
  bitsobj.h typeobj.h noneobj.h errorobj.h addressobj.h functionobj.h \
  encobj.h avl.h
 isnprintf.mingw.o: isnprintf.c isnprintf.h attributes.h inttypes.h unicode.h \
@@ -132,7 +132,7 @@ labelobj.mingw.o: labelobj.c labelobj.h obj.h attributes.h inttypes.h str.h \
  typeobj.h
 listing.mingw.o: listing.c listing.h attributes.h inttypes.h stdbool.h file.h \
  error.h errors_e.h 64tass.h wait_e.h opcodes.h unicode.h section.h avl.h \
- str.h instruction.h obj.h values.h arguments.h macro.h version.h cycles.h
+ str.h instruction.h obj.h values.h arguments.h profile.h macro.h version.h cycles.h
 listobj.mingw.o: listobj.c listobj.h obj.h attributes.h inttypes.h values.h \
  stdbool.h eval.h oper_e.h variables.h error.h errors_e.h boolobj.h \
  codeobj.h strobj.h intobj.h typeobj.h noneobj.h errorobj.h foldobj.h
@@ -140,7 +140,7 @@ longjump.mingw.o: longjump.c longjump.h avl.h attributes.h inttypes.h error.h \
  stdbool.h errors_e.h obj.h values.h codeobj.h
 macro.mingw.o: macro.c macro.h inttypes.h wait_e.h stdbool.h file.h eval.h \
  attributes.h oper_e.h values.h section.h avl.h str.h variables.h \
- 64tass.h listing.h error.h errors_e.h arguments.h optimizer.h main.h \
+ 64tass.h listing.h error.h errors_e.h arguments.h profile.h optimizer.h main.h \
  listobj.h obj.h typeobj.h noneobj.h namespaceobj.h labelobj.h macroobj.h \
  mfuncobj.h memblocksobj.h functionobj.h
 macroobj.mingw.o: macroobj.c macroobj.h obj.h attributes.h inttypes.h str.h \
@@ -151,9 +151,9 @@ main.mingw.o: main.c main.h stdbool.h wchar.h inttypes.h error.h attributes.h \
 math.mingw.o: math.c math.h
 memblocksobj.mingw.o: memblocksobj.c memblocksobj.h memcheck.h obj.h attributes.h \
  inttypes.h stdbool.h values.h error.h errors_e.h section.h avl.h str.h \
- unicode.h arguments.h version.h typeobj.h
+ unicode.h arguments.h profile.h version.h typeobj.h
 mem.mingw.o: mem.c mem.h attributes.h inttypes.h error.h stdbool.h errors_e.h \
- unicode.h 64tass.h wait_e.h listing.h arguments.h values.h \
+ unicode.h 64tass.h wait_e.h listing.h arguments.h profile.h values.h \
  memblocksobj.h obj.h
 mfuncobj.mingw.o: mfuncobj.c mfuncobj.h obj.h attributes.h inttypes.h str.h \
  stdbool.h values.h eval.h oper_e.h error.h errors_e.h macro.h wait_e.h \
@@ -162,7 +162,7 @@ my_getopt.mingw.o: my_getopt.c my_getopt.h stdbool.h unicode.h attributes.h \
  inttypes.h error.h errors_e.h
 namespaceobj.mingw.o: namespaceobj.c namespaceobj.h obj.h attributes.h \
  inttypes.h variables.h stdbool.h eval.h oper_e.h error.h errors_e.h \
- arguments.h 64tass.h wait_e.h listobj.h values.h strobj.h typeobj.h \
+ arguments.h profile.h 64tass.h wait_e.h listobj.h values.h strobj.h typeobj.h \
  noneobj.h labelobj.h str.h errorobj.h symbolobj.h anonsymbolobj.h \
  codeobj.h macroobj.h mfuncobj.h boolobj.h
 noneobj.mingw.o: noneobj.c noneobj.h obj.h attributes.h inttypes.h eval.h \
@@ -178,7 +178,7 @@ operobj.mingw.o: operobj.c operobj.h obj.h attributes.h inttypes.h oper_e.h \
  strobj.h stdbool.h typeobj.h
 opt_bit.mingw.o: opt_bit.c opt_bit.h stdbool.h attributes.h error.h errors_e.h \
  inttypes.h
-optimizer.mingw.o: optimizer.c optimizer.h analysis.h arguments.h inttypes.h stdbool.h error.h \
+optimizer.mingw.o: optimizer.c optimizer.h analysis.h arguments.h profile.h inttypes.h stdbool.h error.h \
  attributes.h errors_e.h section.h avl.h str.h opcodes.h opt_bit.h \
  macro.h wait_e.h
 registerobj.mingw.o: registerobj.c registerobj.h obj.h attributes.h inttypes.h \
@@ -189,23 +189,23 @@ section.mingw.o: section.c section.h avl.h attributes.h stdbool.h str.h \
  intobj.h obj.h longjump.h optimizer.h eval.h oper_e.h memblocksobj.h \
  mem.h
 str.mingw.o: str.c str.h inttypes.h unicode.h attributes.h stdbool.h error.h \
- errors_e.h arguments.h
-incremental.mingw.o: incremental.c incremental.h arguments.h error.h errors_e.h \
+ errors_e.h arguments.h profile.h
+incremental.mingw.o: incremental.c incremental.h arguments.h profile.h error.h errors_e.h \
  unicode.h stdbool.h inttypes.h attributes.h
-analysis.mingw.o: analysis.c analysis.h arguments.h error.h errors_e.h 64tass.h \
+analysis.mingw.o: analysis.c analysis.h arguments.h profile.h error.h errors_e.h 64tass.h \
  section.h file.h opcodes.h cycles.h instruction.h unicode.h stdbool.h inttypes.h \
  attributes.h wait_e.h avl.h str.h
-memcheck.mingw.o: memcheck.c memcheck.h arguments.h section.h error.h 64tass.h \
+memcheck.mingw.o: memcheck.c memcheck.h arguments.h profile.h section.h error.h 64tass.h \
  macro.h stdbool.h inttypes.h attributes.h wait_e.h avl.h str.h errors_e.h
 sourcemap.mingw.o: sourcemap.c sourcemap.h stdbool.h inttypes.h error.h \
- attributes.h errors_e.h file.h 64tass.h wait_e.h arguments.h unicode.h
+ attributes.h errors_e.h file.h 64tass.h wait_e.h arguments.h profile.h unicode.h
 strobj.mingw.o: strobj.c strobj.h obj.h attributes.h inttypes.h stdbool.h \
- eval.h oper_e.h unicode.h error.h errors_e.h variables.h arguments.h \
+ eval.h oper_e.h unicode.h error.h errors_e.h variables.h arguments.h profile.h \
  str.h boolobj.h bytesobj.h intobj.h bitsobj.h listobj.h values.h \
  typeobj.h noneobj.h errorobj.h
 symbolobj.mingw.o: symbolobj.c symbolobj.h obj.h attributes.h inttypes.h str.h \
  stdbool.h eval.h oper_e.h unicode.h error.h errors_e.h file.h values.h \
- arguments.h variables.h typeobj.h strobj.h errorobj.h
+ arguments.h profile.h variables.h typeobj.h strobj.h errorobj.h
 ternary.mingw.o: ternary.c ternary.h stdbool.h inttypes.h unicode.h \
  attributes.h error.h errors_e.h
 typeobj.mingw.o: typeobj.c typeobj.h obj.h attributes.h inttypes.h stdbool.h \
@@ -217,10 +217,16 @@ values.mingw.o: values.c values.h attributes.h obj.h inttypes.h unicode.h \
  stdbool.h error.h errors_e.h strobj.h typeobj.h
 variables.mingw.o: variables.c variables.h stdbool.h inttypes.h unicode.h \
  attributes.h 64tass.h wait_e.h file.h obj.h error.h errors_e.h values.h \
- arguments.h eval.h oper_e.h section.h avl.h str.h version.h boolobj.h \
+ arguments.h profile.h eval.h oper_e.h section.h avl.h str.h version.h boolobj.h \
  floatobj.h namespaceobj.h strobj.h codeobj.h registerobj.h functionobj.h \
  listobj.h intobj.h bytesobj.h bitsobj.h dictobj.h addressobj.h gapobj.h \
  typeobj.h noneobj.h labelobj.h errorobj.h mfuncobj.h symbolobj.h
+profile.mingw.o: profile.c profile.h stdbool.h inttypes.h profile_cpu.h \
+ arguments.h 64tass.h attributes.h wait_e.h opcodes.h memblocksobj.h \
+ obj.h variables.h namespaceobj.h labelobj.h str.h codeobj.h values.h \
+ unicode.h
+profile_cpu.mingw.o: profile_cpu.c profile_cpu.h inttypes.h stdbool.h cycles.h \
+ opcodes.h main.h
 wchar.mingw.o: wchar.c wchar.h inttypes.h
 
 .PHONY: clean distclean

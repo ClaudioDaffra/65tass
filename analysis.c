@@ -327,6 +327,9 @@ void analysis_write(void) {
         if (r->cycles < 0) fputs("?\n", f);
         else fprintf(f, "%d\n", r->cycles);
         if (strcmp(r->kind, "optimize") == 0 && r->bytes >= 0 && r->cycles >= 0) {
+            if (arguments.profile.mode == PROFILE_ASM && r->cycles > 0) {
+                profile_hint(s->pc, s->cod, s->file->file->name, s->point.line, r->advice, r->cycles);
+            }
             bytes += (unsigned int)r->bytes;
             cycles += (unsigned int)r->cycles;
         }

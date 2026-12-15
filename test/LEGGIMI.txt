@@ -1,4 +1,4 @@
-65TASS - SUITE DI TEST (Fasi 0-11 della road map)
+65TASS - SUITE DI TEST (Fasi 0-12 della road map)
 ================================================
 
 Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
@@ -25,7 +25,8 @@ COME SI USA (dalla radice del progetto, anche in WSL)
   python3 -I test/tools/test_phase9.py  debugger, profilo CPU, server LSP
   python3 -I test/tools/test_phase10.py  big-endian, banchi 65816, colori
   python3 -I test/tools/test_phase11.py  selettori di byte, shift e MBF
-  ./65tass -h                          guida rapida alle fasi 0-11
+  python3 -I test/tools/test_phase12.py  profili ASM/PRG, funzioni e IRQ
+  ./65tass -h                          guida rapida alle fasi 0-12
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
@@ -330,6 +331,26 @@ PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   con GCC a ogni push, pull request e avvio manuale su GitHub Actions.
   La CI non aggiorna gli attesi del progetto.
 
+FASE 12 - PROFILER CPU E IRQ RASTER
+  make -f makefileLinuxGCC test include test/tools/test_phase12.py.
+  Per limitarsi al profiler usare uno dei comandi seguenti.
+
+    python3 -I test/tools/test_phase12.py -v
+    python.exe -I test/tools/test_phase12.py -v
+
+  La variabile ASM permette di scegliere un altro eseguibile.
+  La suite confronta il profilo con examples/vice9/loop.trace, i byte
+  prodotti con e senza profiler, i risultati da ASM e da PRG con simboli
+  e mappa, i costi per funzione, la ricorsione, gli IRQ singoli e doppi,
+  le chiamate interrotte, i limiti e i casi di errore. Verifica la stima
+  della Fase 7 assemblando una variante. Non serve avviare VICE.
+
+    ./65tass --profile --opt-report=opt.txt examples/profile12/functions.asm
+    ./65tass --profile --profile-frames=2 examples/profile12/double_irq.asm
+
+  Il modello CPU non riproduce i cicli sottratti dal VIC-II. Per verificare
+  la stabilita' raster usare VICE o la macchina reale.
+
 NOTE
   - Se run_tests.sh viene salvato da Windows perde il permesso di
     esecuzione: usare sempre "bash test/run_tests.sh".
@@ -353,4 +374,5 @@ NOTE
     roadMap/fase4_rapporto.txt, roadMap/fase5_rapporto.txt,
     roadMap/fase6_rapporto.txt, roadMap/fase7_rapporto.txt,
     roadMap/fase8_rapporto.txt, roadMap/fase9_rapporto.txt,
-    roadMap/fase10_rapporto.txt, roadMap/fase11_rapporto.txt.
+    roadMap/fase10_rapporto.txt, roadMap/fase11_rapporto.txt,
+    roadMap/fase12_rapporto.txt.

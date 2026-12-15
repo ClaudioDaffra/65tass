@@ -215,13 +215,13 @@ class IncrementalTest(unittest.TestCase):
         help_text = self.invoke('--help')
         for alias in ('-h', '-?'):
             self.assertEqual(self.invoke(alias), help_text)
-        for phase in range(12):
+        for phase in range(13):
             self.assertIn(('\n  %d  ' % phase).encode(), help_text)
         for word in (b'.cycles', b'.endcycles', b'--error-json', b'--source-map',
                      b'make -f makefileLinuxGCC test', b'--check-c64', b'--check-c65',
                      b'.includeonce', b'--opt-report', b'--incremental', b'--no-incremental',
                      b'tools/vice65.py', b'tools/lsp65.py', b'.bigword', b'.dbmirror', b'--auto-color-diag',
-                     b'<<v >>v', b'pf40'):
+                     b'<<v >>v', b'pf40', b'--profile-prg', b'--profile-frames'):
             self.assertIn(word, help_text)
         self.assertIn(b'--incremental', self.invoke('--usage'))
 

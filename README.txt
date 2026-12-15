@@ -5299,10 +5299,84 @@ like the constants in the BASIC ROM.
 -f64tof8.8, -f64tof12.4, -f64tof16.8, -f64tof24.8 <number>
     Convert a 64-bit double to signed 8.8, 12.4, 16.8 or 24.8 fixed point.
 
+NMOS 6502/6510 CPU profiler (65tass)
+
+--profile
+    Assemble the source and simulate the resulting memory image. Supply
+    -o to save a program. The default profile run creates no a.out. The
+    simulator runs even when --incremental is specified.
+--profile-prg
+    Read a single CBM PRG with a two-byte little-endian load address.
+--profile-labels=<file>
+--profile-map=<file>
+    For a PRG, read optional --vice-labels and --source-map files made
+    from the same build. Source mode already has labels and line numbers.
+
+    ./65tass -o demo.prg --vice-labels -l demo.lbl --source-map=demo.map \
+        examples/profile12/functions.asm
+    ./65tass --profile-prg --profile-labels=demo.lbl --profile-map=demo.map \
+        --profile-start=start --profile-stop=done demo.prg
+
+--profile-start=<pc>
+--profile-stop=<pc>
+    Use a code label, decimal address, $hex or 0xhex. Quote dollar signs
+    in a shell. The default start is the lowest loaded address or the
+    decimal target of a simple BASIC SYS stub at $0801. Registers A, X
+    and Y start at zero, P at $24 and SP at $ff. Unloaded RAM reads as
+    zero. Execution outside the loaded or written image is an error.
+    Stop before the specified PC or BRK, or after an outer RTS or RTI.
+    JAM/KIL and unsupported opcodes stop with an error and partial report.
+--profile-cycles=<n>
+--profile-frames=<n>
+    Simulate up to 1000000 cycles by default. Frames replace the default
+    and imply PAL unless NTSC is selected. With both limits the smaller
+    applies. The maximum is 10^12 cycles. Only complete instructions and
+    IRQ entries count. Reaching the budget is a normal stop.
+--profile-report=<file>
+--profile-top=<n>
+    Send text to a file or - (standard output, default). Limit each
+    ranking to n rows. Totals and percentages use the entire run.
+
+    ./65tass --profile --opt-report=opt.txt examples/profile12/functions.asm
+
+    Functions are grouped by entry PC, JSR target or IRQ handler. Self
+    counts the routine's own instructions, including its JSRs. Inclusive
+    adds callees. Interrupt time belongs to the handler. Percentages use
+    all CPU cycles. Inclusive costs overlap, with recursion counted once
+    for each routine's share. Avg and Peak include unfinished calls,
+    counted under Partial. A JMP stays in the current routine.
+    The example calls update 100 times for 1700 self cycles (40.47%)
+    and 3100 inclusive cycles (73.79%). The opcode, PC and source tables
+    count executed instructions. A changed opcode at a PC is marked var.
+    With --opt-report, the profile weights phase 7 estimates by execution
+    count. Check assumptions before changing code, especially stack use.
+
+--profile-raster=pal|ntsc
+--profile-vector=<addr>
+    Model raster IRQs using 312 lines of 63 cycles (PAL) or 263 lines of
+    65 cycles (NTSC). Use $d011/$d012 to select the line, $d01a bit 0 to
+    enable IRQs and $d019 bit 0 for acknowledgement. The direct vector
+    defaults to $fffe. Selecting 0x0314 bypasses the KERNAL prologue.
+
+    ./65tass --profile --profile-frames=3 examples/profile12/raster.asm
+    ./65tass --profile --profile-frames=200 --profile-report=irq.txt \
+        examples/profile12/double_irq.asm
+
+    Frame, line and cycle offsets start at zero. Delay precedes the
+    seven-cycle entry, charged to the handler. First gives the position
+    of its first instruction. CPU excludes nested IRQs. Elapsed includes
+    them. Double identifies a nested IRQ requested on the next raster
+    line. The report groups both costs and recognizes stack restoration
+    via TSX/TXS before RTI. The timeline lists the first 128 IRQs.
+    Totals and per-line peaks include all events.
+    This is an instruction-level model with flat RAM. It omits banking,
+    ROM, CIA timers, sprites and VIC-II bus stalls on badlines. Verify
+    raster timing with VICE or a real C64.
+
 Other options
 
 -h, -?, --help
-    Show the command line options and the quick guide to phases 0-11,
+    Show the command line options and the quick guide to phases 0-12,
     including source directives and the regression test command.
 --usage
     Give a short usage message. Prints short help about command line options.

@@ -62,7 +62,7 @@ static const struct file_s **files;
 static size_t files_len, files_max;
 
 bool source_map_open(void) {
-    if (arguments.source_map.name == NULL && arguments.source_map.vice == NULL) return false;
+    if (arguments.source_map.name == NULL && arguments.source_map.vice == NULL && arguments.profile.mode != PROFILE_ASM) return false;
     entries_len = 0;
     source_map_active = true;
     return true;
@@ -71,6 +71,10 @@ bool source_map_open(void) {
 void source_map_add(address_t laddr, address_t addr, address_t len) {
     struct source_map_entry_s *e;
     if (len == 0) return;
+    if (arguments.profile.mode == PROFILE_ASM) {
+        profile_source(laddr, len, current_file_list->file->name, lpoint.line);
+        if (arguments.source_map.name == NULL && arguments.source_map.vice == NULL) return;
+    }
     if (entries_len != 0) {
         e = &entries[entries_len - 1];
         if (e->flist == current_file_list && e->line == lpoint.line && e->vline == vline &&

@@ -1,0 +1,83 @@
+65tass NMOS 6502/6510 CPU profile
+Start=$1000  PC=$1022  Stop=cycle budget
+Instructions=19640  Cycles=58966  Budget=58968
+A=$01 X=$00 Y=$00 SP=$ff P=$20
+
+Functions by inclusive cycles (percent of all CPU cycles)
+Kind  PC        Calls         Self   Self%    Inclusive   Incl%      Avg     Peak  Partial  Name
+MAIN  $1000         1        58891  99.87%        58891  99.87%  58891.0    58891        1  start
+IRQ   $1025         3           75   0.13%           75   0.13%     25.0       25        0  raster
+Self includes JSR at the caller. Inclusive adds callees, excluding interrupts.
+Inclusive shares overlap. Avg and Peak include partial calls. IRQ entry costs 7 cycles.
+
+Raster PAL 312x63 (19656 cycles/frame), vector=$fffe
+IRQs=3 nested=0 doubles=0 cycles=75 (0.13%) entry_cycles=21 max_delay=2
+Line      IRQs    Second       Cycles   CPU%      Avg     Peak  Peak/frame  Delay min..max
+ 100         3         0           75   0.13%     25.0       25       0.13%  0..2
+IRQ timeline (first 128 events, zero-based frame and line:offset)
+Frame  Line  Delay   First  Depth   CPU   Elapsed  Handler  Kind    Exit           Name
+    0   100      1  100:08    1     25       25    $1025  raster  RTI            raster
+    1   100      2  100:09    1     25       25    $1025  raster  RTI            raster
+    2   100      0  100:07    1     25       25    $1025  raster  RTI            raster
+Double = nested IRQ requested on the next line. Elapsed includes nested IRQs.
+CPU model only. No VIC-II DMA, badlines, sprites, CIA, ROM or banking. Verify timing in VICE.
+
+Opcodes
+  Executions       Cycles    CPU%  Byte Mnemonic
+       19616        58848  99.80%  $4c  jmp
+           6           24   0.04%  $8d  sta
+           3           18   0.03%  $0e  asl
+           3           18   0.03%  $40  rti
+           3           18   0.03%  $ee  inc
+           6           12   0.02%  $a9  lda
+           1            3   0.01%  $85  sta
+           1            2   0.00%  $58  cli
+           1            2   0.00%  $78  sei
+
+Instructions
+  Executions       Cycles    CPU%  PC    Op   Symbol and source
+       19616        58848  99.80%  $1022 jmp  idle examples/profile12/raster.asm:19
+           3           18   0.03%  $1025 asl  raster examples/profile12/raster.asm:21
+           3           18   0.03%  $1028 inc  - examples/profile12/raster.asm:22
+           3           18   0.03%  $102b rti  - examples/profile12/raster.asm:23
+           1            4   0.01%  $1007 sta  - examples/profile12/raster.asm:8
+           1            4   0.01%  $100c sta  - examples/profile12/raster.asm:10
+           1            4   0.01%  $1011 sta  - examples/profile12/raster.asm:12
+           1            4   0.01%  $1016 sta  - examples/profile12/raster.asm:14
+           1            4   0.01%  $101b sta  - examples/profile12/raster.asm:16
+           1            4   0.01%  $101e sta  - examples/profile12/raster.asm:17
+           1            3   0.01%  $1003 sta  - examples/profile12/raster.asm:6
+           1            2   0.00%  $1000 sei  start examples/profile12/raster.asm:4
+           1            2   0.00%  $1001 lda  - examples/profile12/raster.asm:5
+           1            2   0.00%  $1005 lda  - examples/profile12/raster.asm:7
+           1            2   0.00%  $100a lda  - examples/profile12/raster.asm:9
+           1            2   0.00%  $100f lda  - examples/profile12/raster.asm:11
+           1            2   0.00%  $1014 lda  - examples/profile12/raster.asm:13
+           1            2   0.00%  $1019 lda  - examples/profile12/raster.asm:15
+           1            2   0.00%  $1021 cli  - examples/profile12/raster.asm:18
+
+Optimization hints
+Most CPU cycles at $1022 (99.80%).
+Use --profile --opt-report=opt.txt on the source for weighted phase 7 suggestions.
+
+Source lines
+Instructions       Cycles    CPU%  File:line
+       19616        58848  99.80%  examples/profile12/raster.asm:19
+           3           18   0.03%  examples/profile12/raster.asm:21
+           3           18   0.03%  examples/profile12/raster.asm:22
+           3           18   0.03%  examples/profile12/raster.asm:23
+           1            4   0.01%  examples/profile12/raster.asm:8
+           1            4   0.01%  examples/profile12/raster.asm:10
+           1            4   0.01%  examples/profile12/raster.asm:12
+           1            4   0.01%  examples/profile12/raster.asm:14
+           1            4   0.01%  examples/profile12/raster.asm:16
+           1            4   0.01%  examples/profile12/raster.asm:17
+           1            3   0.01%  examples/profile12/raster.asm:6
+           1            2   0.00%  examples/profile12/raster.asm:4
+           1            2   0.00%  examples/profile12/raster.asm:5
+           1            2   0.00%  examples/profile12/raster.asm:7
+           1            2   0.00%  examples/profile12/raster.asm:9
+           1            2   0.00%  examples/profile12/raster.asm:11
+           1            2   0.00%  examples/profile12/raster.asm:13
+           1            2   0.00%  examples/profile12/raster.asm:15
+           1            2   0.00%  examples/profile12/raster.asm:18

@@ -88,7 +88,7 @@ static const struct arguments_s arguments_default = {
         {0,0,0}, /* vice_pos */
         NULL     /* vice */
     },
-    MEMORY_OFF, {0,0,0,0}, {0,0,0}, NULL, false
+    MEMORY_OFF, {0,0,0,0}, {0,0,0}, NULL, false, {0}
 };
 
 static const struct diagnostics_s diagnostics_default = {
@@ -400,10 +400,24 @@ enum {
     LIST_CLASSIC, NO_LIST_CLASSIC, ERROR_JSON, ERROR_JSON_APPEND, NO_ERROR_JSON,
     CHECK_C64, CHECK_C65, NO_CHECK_MEMORY, OPT_REPORT, NO_OPT_REPORT,
     SOURCE_MAP, NO_SOURCE_MAP, SOURCE_MAP_VICE, NO_SOURCE_MAP_VICE,
-    INCREMENTAL, NO_INCREMENTAL
+    INCREMENTAL, NO_INCREMENTAL, PROF_ASM, PROF_PRG, PROF_START, PROF_STOP,
+    PROF_CYCLES, PROF_REPORT, PROF_RASTER, PROF_FRAMES, PROF_VECTOR, PROF_TOP,
+    PROF_LABELS, PROF_MAP
 };
 
 static const struct my_option long_options[] = {
+    {"profile",          my_no_argument,       NULL, PROF_ASM},
+    {"profile-prg",      my_no_argument,       NULL, PROF_PRG},
+    {"profile-start",    my_required_argument, NULL, PROF_START},
+    {"profile-stop",     my_required_argument, NULL, PROF_STOP},
+    {"profile-cycles",   my_required_argument, NULL, PROF_CYCLES},
+    {"profile-report",   my_required_argument, NULL, PROF_REPORT},
+    {"profile-raster",   my_required_argument, NULL, PROF_RASTER},
+    {"profile-frames",   my_required_argument, NULL, PROF_FRAMES},
+    {"profile-vector",   my_required_argument, NULL, PROF_VECTOR},
+    {"profile-top",      my_required_argument, NULL, PROF_TOP},
+    {"profile-labels",   my_required_argument, NULL, PROF_LABELS},
+    {"profile-map",      my_required_argument, NULL, PROF_MAP},
     {"no-warn"          , my_no_argument      , NULL, 'w'},
     {"warn"             , my_no_argument      , NULL,  WARN},
     {"no-quiet"         , my_no_argument      , NULL,  NO_QUIET},
@@ -814,6 +828,26 @@ int init_arguments(int *argc2, char **argv2[]) {
             case MAKE_APPEND:
             case 'M': arguments.make.name = my_optarg; get_arg(&get_args, &arguments.make.name_pos); arguments.make.append = (opt == MAKE_APPEND); break;
             case INCREMENTAL: arguments.incremental = true; break;
+            case PROF_ASM:
+            case PROF_PRG: {
+                enum profile_mode mode = opt == PROF_ASM ? PROFILE_ASM : PROFILE_PRG;
+                if (arguments.profile.mode && arguments.profile.mode != mode) {
+                    fputs("65tass: choose --profile or --profile-prg\n", stderr);
+                    return -1;
+                }
+                arguments.profile.mode = mode;
+                break;
+            }
+            case PROF_START: arguments.profile.start = my_optarg; break;
+            case PROF_STOP: arguments.profile.stop = my_optarg; break;
+            case PROF_CYCLES: arguments.profile.cycles = my_optarg; break;
+            case PROF_REPORT: arguments.profile.report = my_optarg; break;
+            case PROF_RASTER: arguments.profile.raster = my_optarg; break;
+            case PROF_FRAMES: arguments.profile.frames = my_optarg; break;
+            case PROF_VECTOR: arguments.profile.vector = my_optarg; break;
+            case PROF_TOP: arguments.profile.top = my_optarg; break;
+            case PROF_LABELS: arguments.profile.labels = my_optarg; break;
+            case PROF_MAP: arguments.profile.map = my_optarg; break;
             case NO_INCREMENTAL: arguments.incremental = false; break;
             case 'I': lastil = include_list_add(lastil, my_optarg);break;
             case 'm': arguments.list.monitor = false;break;
@@ -873,6 +907,10 @@ int init_arguments(int *argc2, char **argv2[]) {
                "        [--verbose-list] [-W<option>]\n"
                "        [--dependencies=<file>] [--dependencies-append=<file>] [--make-phony]\n"
                "        [--incremental] [--no-incremental]\n"
+               "        [--profile | --profile-prg] [--profile-start=<pc>] [--profile-stop=<pc>]\n"
+               "        [--profile-cycles=<n>] [--profile-report=<file>] [--profile-top=<n>]\n"
+               "        [--profile-raster=pal|ntsc] [--profile-frames=<n>] [--profile-vector=<addr>]\n"
+               "        [--profile-labels=<file>] [--profile-map=<file>]\n"
                "        [--output=<file>] [--output-append=<file>] [--output-exec=<expr>]\n"
                "        [--output-record-size=<value>] [--no-output] [--map=<file>]\n"
                "        [--map-append=<file>] [--no-map] [--error=<file>]\n"
@@ -1036,7 +1074,21 @@ int init_arguments(int *argc2, char **argv2[]) {
                "      --no-source-map    Cancel the source map\n"
                "      --no-source-map-vice Cancel the VICE source map\n"
                "\n"
-               " 65tass quick guide (road map phases 0-11):\n"
+               " NMOS 6502/6510 profiler (CPU simulation, no ROM or VIC-II DMA):\n"
+               "      --profile          Assemble and profile in memory (use -o to save)\n"
+               "      --profile-prg      Profile one existing CBM PRG\n"
+               "      --profile-start=<pc>  Entry symbol or address (decimal, $hex, 0xhex)\n"
+               "      --profile-stop=<pc>   Stop before this symbol or address\n"
+               "      --profile-cycles=<n>  Cycle budget (default 1000000)\n"
+               "      --profile-report=<f>  Text report (default stdout)\n"
+               "      --profile-top=<n>     Limit ranked tables (default all)\n"
+               "      --profile-raster=pal|ntsc  Model VIC raster IRQs, including nested IRQs\n"
+               "      --profile-frames=<n>  Frame budget (implies PAL unless specified)\n"
+               "      --profile-vector=<addr>  IRQ vector location (default $fffe)\n"
+               "      --profile-labels=<f>  VICE labels for a PRG\n"
+               "      --profile-map=<f>     Source map for a PRG\n"
+               "\n"
+               " 65tass quick guide (road map phases 0-12):\n"
                "  0  Version: 65tass --version. CPU examples in test/src/cpu/.\n"
                "  1  Cycles: -L demo.lst --list-cycles. In source: .cycles 16 / .endcycles\n"
                "     Use name .endcycles to capture the minimum and maximum cycles.\n"
@@ -1059,6 +1111,10 @@ int init_arguments(int *argc2, char **argv2[]) {
                "  11  Byte 0..3: <v >v <<v >>v. For $44332211: $11 $22 $33 $44\n"
                "      Unary << selects the bank byte. Binary shifts are unchanged.\n"
                "      MBF: .text 1.24pf40 writes all five bytes, pf32 the first four.\n"
+               "  12  CPU profile: 65tass --profile --profile-stop=done examples/vice9/main.asm\n"
+               "      Self and inclusive cycles, CPU %, calls, peak, opcodes and source lines\n"
+               "      Double raster: --profile --profile-frames=2 examples/profile12/double_irq.asm\n"
+               "      Add --opt-report=opt.txt to weight suggestions by execution count\n"
                "\n"
                " Floating Point Conversions (Test Tools):\n"
                "  -f32tof40   <number>   Convert a 32-bit float  to 5-byte MBF and print it (C64 BASIC order: exponent, then mantissa Big Endian).\n"
@@ -1138,6 +1194,11 @@ int init_arguments(int *argc2, char **argv2[]) {
         if (symbol_output.add_prefix != NULL) arguments.symbol_output[arguments.symbol_output_len - 1].add_prefix = symbol_output.add_prefix;
     }
 
+    if (arguments.profile.mode != PROFILE_OFF) {
+        if (arguments.output == NULL) output.name = NULL;
+        arguments.incremental = false;
+        arguments.quiet = false;
+    }
     if (arguments.output == NULL) {
         if (output.name != NULL) {
             new_instance(&arguments.output);

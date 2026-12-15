@@ -1,4 +1,17 @@
 
+65tass 2026-12-15 (road map phase 12)
+=====================================
+
+new	--profile runs assembled code in an NMOS 6502/6510 CPU simulator.
+	--profile-prg reads a CBM PRG with optional VICE labels and source map.
+new	Report calls, self and inclusive cycles, CPU shares, average and
+	peak cost, opcodes, instructions and source lines. Combine with
+	--opt-report to weight optimization estimates by execution count.
+new	Optional PAL and NTSC raster IRQ model with per-line costs, entry
+	delay, nested interrupts and double raster totals. Excludes VIC-II
+	bus stalls, ROM and CIA timers. JAM/KIL stops with a diagnostic.
+add	Updated help, manuals, three builds, examples/profile12 and tests.
+
 65tass 2026-12-15 (road map phase 11)
 =====================================
 

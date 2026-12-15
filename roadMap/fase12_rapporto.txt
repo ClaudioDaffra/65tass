@@ -1,0 +1,177 @@
+65TASS - FASE 12 (PROFILER CPU, FUNZIONI E IRQ RASTER)
+=====================================================
+
+Rapporto del 2026-12-15. Base 65tass 1.60.3243+ dopo la Fase 11.
+
+1. COME SI USA
+--------------
+Dalla radice del progetto, su Linux o WSL
+
+  ./65tass --profile --opt-report=opt.txt examples/profile12/functions.asm
+  ./65tass --profile --profile-frames=3 examples/profile12/raster.asm
+  ./65tass --profile --profile-frames=3 examples/profile12/double_irq.asm
+
+Su Windows si usa .\65tass.exe con le stesse opzioni. Esempio per
+un programma lungo con un punto d'ingresso chiamato start
+
+  .\65tass.exe --profile --profile-start=start --profile-frames=200 --profile-top=20 --profile-report=irq.txt gioco.asm
+
+Il profiler e' integrato nei sorgenti C ed e' spento per impostazione
+predefinita. Il modello di utilizzo si ispira a -ep di Oscar64. La CPU
+riusa le tabelle degli opcode e dei tempi di 65tass.
+
+Con --profile si assembla ed esegue in memoria. Usare -o per conservare
+anche il programma. La profilazione esegue sempre una nuova simulazione
+anche se e' presente --incremental. Per analizzare un PRG esistente
+
+  ./65tass --profile-prg --profile-start=0x1000 demo.prg
+
+Il PRG contiene l'indirizzo di caricamento nei primi due byte, prima il
+byte basso. Per conservare nomi e righe fra due esecuzioni
+
+  ./65tass -o demo.prg --vice-labels -l demo.lbl --source-map=demo.map examples/profile12/functions.asm
+  ./65tass --profile-prg --profile-labels=demo.lbl --profile-map=demo.map --profile-start=start --profile-stop=done demo.prg
+
+Etichette e mappa devono provenire dalla stessa compilazione del PRG.
+Senza questi file si leggono gli indirizzi e gli opcode. Per --profile
+le informazioni del sorgente sono disponibili direttamente.
+
+2. QUANTO COSTA UNA FUNZIONE
+-----------------------------
+Esempio completo in roadMap/fase12_funzioni.txt. Su 4201 cicli
+
+  Funzione  Chiamate    Propri    Self%    Inclusivi    Incl%   Media   Picco
+  start            1      1101   26,21%         4201  100,00%    4201    4201
+  update         100      1700   40,47%         3100   73,79%      31      31
+  draw           100      1400   33,33%         1400   33,33%      14      14
+
+Self conta le istruzioni della funzione. Il JSR appartiene al chiamante,
+l'RTS alla funzione chiamata. Inclusive comprende le sottoroutine. Il
+tempo degli IRQ viene tolto dal conto del codice interrotto. Si dividono
+i cicli per tutti i cicli CPU simulati e si moltiplica per cento.
+
+Per sapere dove si consuma la CPU guardare Self%. Per valutare il costo
+dell'intera chiamata guardare Incl%. Le percentuali inclusive si
+sovrappongono. La ricorsione non moltiplica la quota inclusiva. Una
+routine chiamata da un IRQ mentre e' gia' attiva nel programma principale
+riceve anche il costo della nuova invocazione. Avg e Peak includono le
+chiamate parziali segnalate sotto Partial. Un JMP resta nella funzione
+corrente. Il profiler riconosce le chiamate dalla CPU, quindi una macro
+o una .function eseguita solo in assemblaggio non genera una chiamata.
+
+Le altre classifiche mostrano opcode, indirizzo di esecuzione e riga del
+sorgente. Una riga puo' produrre piu' istruzioni. Il conteggio di riga
+somma le istruzioni eseguite. Se l'opcode a un PC cambia, compare var.
+
+Con --opt-report=opt.txt si ottiene anche l'analisi della Fase 7. Il
+profilo moltiplica le stime positive per le esecuzioni osservate. Ad
+esempio, in update si possono sostituire JSR draw e RTS con JMP draw
+se l'uso dello stack lo consente. La stima e' 9 x 100 = 900 cicli.
+La prova della variante passa da 4201 a 3301 cicli. La modifica resta
+a carico del programmatore. Il report segnala anche i cicli aggiuntivi
+per gli attraversamenti di pagina effettivamente avvenuti.
+
+3. IRQ SINGOLO E DOPPIO RASTER
+------------------------------
+--profile-raster=pal usa 312 righe di 63 cicli, 19656 cicli per frame.
+--profile-raster=ntsc usa 263 righe di 65 cicli, 17095 cicli per frame.
+--profile-frames=N imposta la durata e attiva PAL salvo scelta esplicita.
+La simulazione parte dal frame 0, riga 0, posizione 0.
+
+Sono modellati il confronto $d011/$d012, l'abilitazione $d01a bit 0 e
+l'acknowledge $d019 bit 0, inclusa la doppia scrittura delle istruzioni
+read-modify-write. L'indirizzo del vettore IRQ e' $fffe. Per leggere
+direttamente il vettore utente si puo' dare --profile-vector=0x0314.
+In questo caso si salta il prologo KERNAL. Il gestore deve poter terminare
+con RTI senza servizi ROM.
+
+Nel report roadMap/fase12_raster.txt l'IRQ alla riga 100 costa 25 cicli
+per chiamata, inclusi 7 per l'ingresso, 6 per ASL, 6 per INC e 6 per RTI.
+
+Nel report roadMap/fase12_double_raster.txt, su tre frame PAL
+
+  Riga    Ingressi     Cicli    CPU%    Media   Picco    Ritardo
+    50           3       189   0,32%       63      64        0-2
+    51           3       201   0,34%       67      67        0-2
+  Coppia         3       390   0,66%      130     131
+
+Il secondo IRQ e' annidato nel primo e richiesto sulla riga successiva.
+Il gestore first salva lo stack con TSX. Il secondo esegue TXS e scarta
+il secondo contesto hardware prima di RTI. Nel report compare stack-restore.
+Il tempo di paint e' gia' compreso nei 67 cicli del secondo gestore.
+
+Delay va dalla richiesta all'inizio dei sette cicli d'ingresso. First
+indica riga e posizione della prima istruzione dopo l'ingresso. CPU
+esclude gli IRQ annidati. Elapsed li comprende e mostra quanto dura
+l'intera interruzione del programma. La quota Peak/frame usa la durata
+di un frame come denominatore. Le righe Double raster raggruppano le
+coppie. La cronologia conserva i primi 128 eventi. Le statistiche coprono
+tutta l'esecuzione, anche oltre questo limite.
+
+4. CONDIZIONI DI ESECUZIONE E LIMITI
+-------------------------------------
+--profile-start e --profile-stop accettano etichette di codice o numeri
+decimali, $hex e 0xhex. Nella shell conviene usare 0x. Senza ingresso
+esplicito si usa l'indirizzo caricato piu' basso, oppure la destinazione
+decimale di un semplice SYS BASIC a $0801. A, X e Y partono da zero,
+P da $24, SP da $ff. La RAM non inizializzata si legge come zero.
+
+Il limite predefinito e' un milione di cicli. --profile-cycles=N arriva
+a 10^12. I frame sostituiscono il limite predefinito. Fra due limiti
+espliciti vince il piu' basso. Si contano solo istruzioni o ingressi IRQ
+completi. Il conteggio puo' fermarsi poco prima del limite. Arresto
+normale prima di --profile-stop o BRK, dopo RTS o RTI esterni, oppure
+a fine budget. --profile-top=N limita le classifiche, lasciando intatti
+totali e percentuali. --profile-report=file scrive il testo su file,
+altrimenti si usa lo standard output.
+
+Il simulatore e' per NMOS 6502/6510. I dodici JAM/KIL si fermano prima
+dell'esecuzione con diagnostica e codice di uscita 1. Anche $6b, $8b,
+$93, $9b, $9c, $9e, $9f, $ab e $bb sono rifiutati. Altri opcode non
+documentati hanno un modello software. Il programma simulato non viene
+eseguito sul C64. I salti a memoria non caricata o scritta, le istruzioni
+troncate e i ritorni non bilanciati interrompono il profilo.
+
+La RAM e' piatta. Il modello lavora a livello di istruzione. Non simula
+banking, ROM, CIA, DMA degli sprite o cicli rubati sulle badline. Non
+verifica la stabilita' al singolo ciclo sul VIC-II. Per codice dipendente
+da questi effetti usare VICE o la macchina reale. Gli esempi sono per
+il simulatore e non inizializzano tutto l'hardware di un C64.
+
+5. VERIFICHE
+------------
+  make -f makefileLinuxGCC -j6 CC=gcc test
+  python3 -I test/tools/test_phase12.py -v
+
+Linux GCC, 84 casi della suite di assemblaggio e 96 test Python,
+180 superati in totale. I 17 della Fase 12 sono passati anche con MSVC
+x64 e MinGW i686 su Windows. MSVC ha emesso sette avvisi preesistenti
+in file.c, bytesobj.c, bitsobj.c e arguments.c. Verificati anche clean
+e distclean di NMAKE in una cartella temporanea.
+
+I 17 test sono passati con AddressSanitizer e UndefinedBehaviorSanitizer.
+Solo nella copia temporanea per ASan e' stato omesso il limite di 2 GiB
+di main.c che impediva la mappatura della memoria del sanitizzatore.
+Valgrind ha verificato gli esempi funzioni e doppio IRQ sul binario normale.
+
+Confronto con examples/vice9/loop.trace della Fase 9, 7 istruzioni e
+16 cicli (LDX 2, DEX 6, BNE 8). PRG identico con e senza profiler
+nell'esempio delle funzioni. Con mappa ed etichette il profilo del PRG
+coincide con quello da ASM. Sono coperti anche ricorsione, rientro da IRQ,
+decimali, salti di pagina, riga 300, budget parziale e casi di errore.
+
+Prova lunga con --profile-frames=10000 su double_irq.asm, 196560000
+cicli, 20000 IRQ e 10000 coppie. Costo combinato 1300001 cicli (0,66%),
+media 130,0 e picco 131. Il confronto con la traccia VICE riguarda il
+ciclo di istruzioni. I tempi raster sono risultati della simulazione CPU.
+
+6. RIFERIMENTI
+--------------
+Oscar64, opzione -ep
+https://github.com/drmortalwombat/oscar64/blob/main/oscar64.md
+VIC-II, formato dei frame e raster
+https://github.com/martinpiper/C64Docs/blob/master/VIC/vic-ii.txt
+CPU NMOS
+https://github.com/iliak/nes/blob/master/doc/6502_cpu.txt
+Monitor VICE
+https://vice-emu.sourceforge.io/vice_13.html

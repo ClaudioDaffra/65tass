@@ -403,6 +403,7 @@ static void compile_init(const char *name) {
 }
 
 static void compile_destroy(void) {
+    profile_destroy();
     incremental_destroy();
     analysis_destroy();
     memcheck_destroy();
@@ -6483,6 +6484,15 @@ int main2(int *argc2, char **argv2[]) {
         compile_destroy();
         return (opts < 0) ? EXIT_FAILURE : EXIT_SUCCESS;
     }
+    if (!profile_init(argc - opts, argv + opts)) {
+        compile_destroy();
+        return EXIT_FAILURE;
+    }
+    if (arguments.profile.mode == PROFILE_PRG) {
+        failed = !profile_run(NULL);
+        compile_destroy();
+        return failed ? EXIT_FAILURE : EXIT_SUCCESS;
+    }
     if (incremental_begin(argc, argv, opts)) {
         compile_destroy();
         return EXIT_SUCCESS;
@@ -6504,7 +6514,7 @@ int main2(int *argc2, char **argv2[]) {
         if (signal_received) { err_msg_signal(); break; }
     } while (!fixeddig || constcreated);
 
-    if (arguments.list.name == NULL && arguments.source_map.name == NULL && arguments.source_map.vice == NULL) {
+    if (arguments.list.name == NULL && arguments.source_map.name == NULL && arguments.source_map.vice == NULL && arguments.profile.mode == PROFILE_OFF) {
         if (diagnostics.unused.macro || diagnostics.unused.consts || diagnostics.unused.label || diagnostics.unused.variable) unused_check(root_namespace);
     }
     failed = error_serious();
@@ -6535,6 +6545,7 @@ int main2(int *argc2, char **argv2[]) {
     if (!failed) {
         memclose(root_section.address.mem);
         if (root_section.members.root != NULL) section_memclose(root_section.members.root);
+        if (arguments.profile.mode == PROFILE_ASM) failed = !profile_run(root_section.address.mem);
         for (j = 0; j < arguments.output_len; j++) {
             const struct output_s *output = &arguments.output[j];
             struct section_s *section, *parent;
@@ -6573,7 +6584,7 @@ int main2(int *argc2, char **argv2[]) {
             }
             section->parent = parent;
         }
-        failed = error_serious();
+        if (error_serious()) failed = true;
     }
 
     if (error_print(&arguments.error)) failed = true; /* 65tass: JSON file not written */

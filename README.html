@@ -229,6 +229,7 @@ difficult to get everything <q>right</q> first time.</b>
   <li><a href="#commandline-symbol">Symbol listing</a></li>
   <li><a href="#commandline-assembly">Assembly listing</a></li>
   <li><a href="#commandline-float">Floating point conversion tools</a></li>
+  <li><a href="#commandline-profile">NMOS 6502/6510 CPU profiler</a></li>
   <li><a href="#commandline-other">Other options</a></li>
   <li><a href="#vice-editor">VICE and editor tools (65tass)</a></li>
   <li><a href="#commandline-file">Command line from file</a></li>
@@ -6051,11 +6052,76 @@ mantissa big-endian).</dd>
 <dt><b>-f64tof8.8</b>, <b>-f64tof12.4</b>, <b>-f64tof16.8</b>, <b>-f64tof24.8</b> &lt;number&gt;
 <dd>Convert a 64-bit double to signed 8.8, 12.4, 16.8 or 24.8 fixed point.</dd>
 </dl>
+<h3>NMOS 6502/6510 CPU profiler (65tass)<a name="commandline-profile" href="#commandline-profile"></a></h3>
+<dl class="dir">
+<dt><b>--profile</b><a name="o_profile" href="#o_profile"></a>
+<dd>Assemble and simulate the memory image. Specify <code>-o</code> to save
+a program. There is no default a.out in this mode. Profiling always runs
+even with <code>--incremental</code>.</dd>
+<dt><b>--profile-prg</b>
+<dd>Read one CBM PRG with a two-byte little-endian load address.</dd>
+<dt><b>--profile-labels</b>=&lt;file&gt;
+<dt><b>--profile-map</b>=&lt;file&gt;
+<dd>Optional VICE labels and source map from the same PRG build. Assembly
+mode already has labels and source lines.
+<pre>./65tass -o demo.prg --vice-labels -l demo.lbl --source-map=demo.map \
+    examples/profile12/functions.asm
+./65tass --profile-prg --profile-labels=demo.lbl --profile-map=demo.map \
+    --profile-start=start --profile-stop=done demo.prg</pre></dd>
+<dt><b>--profile-start</b>=&lt;pc&gt;
+<dt><b>--profile-stop</b>=&lt;pc&gt;
+<dd>Use a code label, decimal address, $hex or 0xhex. Quote dollar signs
+in a shell. Execution starts at the lowest loaded address or the decimal
+target of a simple BASIC SYS stub at $0801. A, X and Y start at zero,
+P at $24 and SP at $ff. Unloaded RAM reads as zero. Stop before the chosen
+PC or BRK, or after an outer RTS or RTI. Execution outside loaded or written
+memory, JAM/KIL and unsupported opcodes give an error and partial report.</dd>
+<dt><b>--profile-cycles</b>=&lt;n&gt;
+<dt><b>--profile-frames</b>=&lt;n&gt;
+<dd>The default budget is one million cycles. Frames replace the default
+and imply PAL unless NTSC is selected. The smaller explicit limit wins.
+The maximum is 10<sup>12</sup> cycles. Only complete instructions and IRQ
+entries count. Reaching the budget is a normal stop.</dd>
+<dt><b>--profile-report</b>=&lt;file&gt;
+<dt><b>--profile-top</b>=&lt;n&gt;
+<dd>Write to a file or - (standard output, default). Limit each ranking to
+n rows. Percentages use all simulated cycles.
+<pre>./65tass --profile --opt-report=opt.txt examples/profile12/functions.asm</pre>
+<p>Each entry PC, JSR target and IRQ handler has a row. <b>Self</b> counts
+its own instructions including JSR. <b>Inclusive</b> adds callees. IRQ
+time belongs to the handler. Inclusive costs overlap, with recursion counted
+once per routine for CPU shares. Avg and Peak include incomplete calls,
+counted under Partial. A JMP stays in the current routine.</p>
+<p>The example calls update 100 times. Its self cost is 1700 cycles (40.47%).
+Including draw gives 3100 (73.79%). The opcode, PC and source tables count
+executed instructions. A changed opcode at a PC is marked var.
+With <code>--opt-report</code>, execution counts weight the phase 7
+estimates. Review stack use before changing code.</p></dd>
+<dt><b>--profile-raster</b>=pal|ntsc
+<dt><b>--profile-vector</b>=&lt;addr&gt;
+<dd>Model raster IRQs on 312 lines of 63 cycles (PAL) or 263 lines of
+65 cycles (NTSC). Set $d011/$d012 for the raster line, $d01a bit 0 to
+enable IRQs and $d019 bit 0 to acknowledge. The direct vector defaults to
+$fffe. Selecting 0x0314 bypasses the KERNAL prologue.
+<pre>./65tass --profile --profile-frames=3 examples/profile12/raster.asm
+./65tass --profile --profile-frames=200 --profile-report=irq.txt \
+    examples/profile12/double_irq.asm</pre>
+<p>Frame, line and cycle offsets start at zero. Delay precedes the
+seven-cycle entry charged to the handler. First gives the position of
+the first instruction. CPU excludes nested IRQs. Elapsed includes them.
+Double identifies a nested IRQ requested on the next raster line. The
+report groups both costs and recognizes stack restoration via TSX/TXS
+before RTI. The timeline lists the first 128 IRQs. All events count
+towards totals and per-line peaks.</p>
+<p>This instruction-level model uses flat RAM. It omits banking, ROM,
+CIA timers, sprites and VIC-II stalls on badlines. Verify raster timing
+with VICE or a real C64.</p></dd>
+</dl>
 <h3>Other options<a name="commandline-other" href="#commandline-other"></a></h3>
 
 <dl class="dir">
 <dt><b>-h</b>, <b>-?</b>, <b>--help</b><a name="o_help" href="#o_help"></a>
-<dd>Show the command line options and the quick guide to phases 0-11,
+<dd>Show the command line options and the quick guide to phases 0-12,
 including source directives and the regression test command.</dd>
 
 <dt><b>--usage</b><a name="o_usage" href="#o_usage"></a>

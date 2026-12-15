@@ -20,6 +20,7 @@
 #define ARGUMENTS_H
 #include "stdbool.h"
 #include "inttypes.h"
+#include "profile.h"
 
 struct Namespace;
 
@@ -158,6 +159,7 @@ struct arguments_s {
     struct argpos_s report_pos;
     const char *opt_report;
     bool incremental;
+    struct profile_options profile;
 };
 
 struct diagnostics_s {

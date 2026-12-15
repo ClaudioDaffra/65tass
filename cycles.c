@@ -96,6 +96,13 @@ static const struct cycles_s nmos[256] = {
     /* F */ Br,Pg(5),Jm,N(8),N(4),N(4),N(6),N(6),N(2),Pg(4),N(2),N(7),Pg(4),Pg(4),N(7),N(7)
 };
 
+/* Runtime NMOS timing for the profiler. JAM has zero cycles. */
+unsigned int cycles_nmos(uint8_t code, bool taken, bool crossed) {
+    struct cycles_s c = nmos[code];
+    if ((c.flags & F_BR) != 0 && taken) return c.base + 1u + (crossed ? 1u : 0u);
+    return c.base + (((c.flags & F_PAGE) != 0 && crossed) ? 1u : 0u);
+}
+
 #define Dc(n) {n, F_DEC}
 #define PD(n) {n, F_PAGE | F_DEC}
 #define Bb {5, F_BR}

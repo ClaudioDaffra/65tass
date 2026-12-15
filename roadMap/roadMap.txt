@@ -585,15 +585,22 @@ STATO (2026-12-15): FATTA. Rapporto in roadMap/fase11_rapporto.txt.
 
 Fase 12 – Profiler from Oscar64
 
-STATO (2026-12-15): IN SCALETTA. Priorità da definire.
-Studiare il profiler di Oscar64 e la sua opzione -ep, che esegue il
-programma nell'emulatore integrato e ne produce il profilo.
-Riferimento: https://github.com/drmortalwombat/oscar64/blob/main/oscar64.md
-Valutare un comando analogo per i programmi assemblati con 65tass.
-Definire punto di ingresso, condizione di arresto e limite di cicli.
-Riutilizzare simboli, source map e report della Fase 9 dove possibile.
-Prove previste: contare esecuzioni e cicli per routine e riga, confrontare
-un ciclo noto con VICE e segnalare istruzioni non supportate e CPU ferma.
+STATO (2026-12-15): FATTA. Rapporto in roadMap/fase12_rapporto.txt.
+Ispirazione per il comando integrato, opzione -ep di Oscar64
+https://github.com/drmortalwombat/oscar64/blob/main/oscar64.md
+- --profile assembla ed esegue in memoria. --profile-prg carica un PRG
+  CBM con etichette VICE e mappa della Fase 3 facoltative.
+- CPU NMOS 6502/6510, indirizzi di ingresso e arresto configurabili,
+  limite di cicli o frame. JAM/KIL e istruzioni non supportate fermano
+  il simulatore con un errore e un profilo parziale.
+- Cicli propri e inclusivi, percentuali, chiamate, media e picco per
+  funzione. Costi di opcode, PC e righe sorgente. Con --opt-report
+  pesa i suggerimenti della Fase 7 con le esecuzioni osservate.
+- IRQ raster PAL e NTSC, ritardo, annidamento e costo delle coppie di
+  IRQ consecutivi. Il modello non include DMA, badline, CIA o ROM.
+  Per i tempi hardware usare VICE e gli strumenti della Fase 9.
+- Esempi in examples/profile12 e prove in test/tools/test_phase12.py.
+  Guida -h, -? e --help aggiornata alle fasi 0-12.
 
 Metodo per ogni fase
 Definire il comportamento atteso e la sintassi.

@@ -27,6 +27,7 @@ struct cpu_s;
 
 /* Set by instruction.c around the 45GS02 prefix bytes (42 42, EA). */
 extern bool cycles_prefix;
+extern unsigned int cycles_nmos(uint8_t, bool, bool);
 /* Independent of the pending prefixes of the listing and .cycles blocks. */
 extern int cycles_fixed(const struct cpu_s *, unsigned int, uint32_t, int, uint32_t, bool);
 
