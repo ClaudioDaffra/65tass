@@ -1,4 +1,4 @@
-65TASS - SUITE DI TEST (Fasi 0-6 della road map)
+65TASS - SUITE DI TEST (Fasi 0-7 della road map)
 ===============================================
 
 Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
@@ -19,6 +19,8 @@ COME SI USA (dalla radice del progetto, anche in WSL)
   python3 -I test/tools/test_memory.py  banking, MAP, sezioni e opzioni
   bash test/run_tests.sh once/          i cinque esempi della Fase 6
   python3 -I test/tools/test_includeonce.py  percorsi, scope e compatibilita'
+  bash test/run_tests.sh analysis/      i sei esempi della Fase 7
+  python3 -I test/tools/test_analysis.py  stime, avvisi e binari invariati
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
@@ -65,6 +67,8 @@ CARTELLE
               gli errori con -Werror=memory e la diagnostica JSON.
   src/once/   Fase 6, .includeonce. Controlla byte, listing, source map,
               scope, macro, inclusioni circolari ed errori in JSON.
+  src/analysis/ Fase 7, --opt-report, letture dei registri, indirizzi
+              sospetti, differenze tra CPU e opcode NMOS non documentati.
   ref/        fonti indipendenti per i cicli:
                 nmos_cycles_cd65.txt  tutti i 256 opcode NMOS, estratti dalla
                                       tabella di cd65 (illegali verificati
@@ -197,6 +201,25 @@ INCLUSIONE UNICA (FASE 6)
   .binary e le inclusioni classiche. Lo esegue anche il target test.
   dir/include_once.asm continua a provare la guardia manuale del ticket
   #24. err/include_twice.asm verifica l'errore di doppia definizione.
+
+REPORT DI OTTIMIZZAZIONE E ANALISI STATICA (FASE 7)
+  Dalla radice del progetto
+    ./65tass --opt-report=- --no-output test/src/analysis/savings.asm
+    ./65tass -Wregister-use -Wsuspicious-address --no-output test/src/analysis/bad.asm
+    ./65tass --m4510 -Wcpu-model --no-output test/src/analysis/c65.asm
+    ./65tass --m6502 --opt-report=- --no-output test/src/analysis/nmos.asm
+
+  savings.asm stima 3 byte e 11 cicli. Il possibile # mancante resta
+  fuori dal totale. good.asm non deve dare avvisi. bad.asm ne produce
+  quattro, c65.asm due. strict.asm deve fallire con -Werror=cpu-model.
+  nmos.asm e strict.asm contengono JAM e servono solo per assemblaggio.
+  I test non avviano mai il codice generato. KIL resta un nome di
+  etichetta. I byte di .byte e .binary non vengono disassemblati.
+
+  test_analysis.py confronta anche i risultati con e senza listing e
+  source map. Prova gli alias NMOS, i prefissi 45GS02, i costi delle
+  sostituzioni, gli errori di scrittura del report e la diagnostica JSON.
+  Il target test del makefileLinuxGCC esegue tutte le prove.
 
 PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   python3 -I test/tools/test_runner.py

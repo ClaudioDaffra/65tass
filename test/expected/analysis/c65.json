@@ -1,0 +1,4 @@
+{"program":"65tass","version":"*","format":1,"diagnostics":[
+{"severity":"warning","name":"-Wcpu-model","message":"STZ stores register Z on this CPU, check its value before assuming zero","file":"src/analysis/c65.asm","line":6,"column":9,"source":"        stz $10                 ;@ 64 10 /2","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wcpu-model","message":"MAP without a following EOM in this code sequence","file":"src/analysis/c65.asm","line":11,"column":9,"source":"        map                     ;@ 5c /1","included_from":[],"notes":[]}
+],"errors":0,"warnings":2}

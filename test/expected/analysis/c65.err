@@ -1,0 +1,6 @@
+src/analysis/c65.asm:6:9: warning: STZ stores register Z on this CPU, check its value before assuming zero [-Wcpu-model]
+         stz $10                 ;@ 64 10 /2
+         ^
+src/analysis/c65.asm:11:9: warning: MAP without a following EOM in this code sequence [-Wcpu-model]
+         map                     ;@ 5c /1
+         ^

@@ -18,6 +18,8 @@
 */
 
 #include "optimizer.h"
+#include "analysis.h"
+#include "arguments.h"
 #include "stdbool.h"
 #include "error.h"
 #include "section.h"
@@ -594,12 +596,18 @@ static void load_imm(uint32_t v, Reg8 *r) {
     for (i = 0; i < 8; i++, v >>= 1) r->a[i] = ((v & 1) == 1) ? new_bit1() : new_bit0();
 }
 
+static void suggest(Error_types warning, Opt_action action, const char *detail, linepos_t point) {
+    if (in_macro || in_function) return;
+    if (diagnostics.optimize) err_msg2(warning, detail, point);
+    if (arguments.opt_report != NULL) analysis_suggest(action, detail);
+}
+
 void cpu_opt(unsigned int cod, uint32_t adr, int ln, linepos_t epoint) {
     struct optimizer_s *cpu = current_section->optimizer;
     const char *optname;
     Reg8 alu;
     Bit_types b;
-    bool altmode = false, altlda;
+    bool altmode = false, altlda, writes_memory = false;
 
     if (cpu == NULL) {
         cpu_opt_invalidate();
@@ -613,7 +621,7 @@ void cpu_opt(unsigned int cod, uint32_t adr, int ln, linepos_t epoint) {
     cpu->pc = ((int)cpu->pc + ln + 1) & 0xffff;
 
     if (cpu->call) {
-        if (cod == 0x60 && !in_macro && !in_function) err_msg2(ERROR_____REDUNDANT, "if last 'jsr' is changed to 'jmp'", epoint);
+        if (cod == 0x60) suggest(ERROR_____REDUNDANT, OPT_TAIL, "if last 'jsr' is changed to 'jmp'", epoint);
         cpu->call = false;
     }
 
@@ -1417,6 +1425,7 @@ void cpu_opt(unsigned int cod, uint32_t adr, int ln, linepos_t epoint) {
                 load_mem(&alu);
                 flag_c(cpu);
                 rol(cpu, &alu);
+                writes_memory = true;
                 goto anda2;
             case 0x1B: /* SLO $1234,y */
                 altmode = is_known(&cpu->y);
@@ -1432,6 +1441,7 @@ void cpu_opt(unsigned int cod, uint32_t adr, int ln, linepos_t epoint) {
             slo:
                 load_mem(&alu);
                 asl(cpu, &alu);
+                writes_memory = true;
                 goto ora2;
             case 0x5B: /* SRE $1234,y */
                 altmode = is_known(&cpu->y);
@@ -1447,6 +1457,7 @@ void cpu_opt(unsigned int cod, uint32_t adr, int ln, linepos_t epoint) {
             sre:
                 load_mem(&alu);
                 lsr(cpu, &alu);
+                writes_memory = true;
                 goto eor2;
             case 0x97: /* SAX $12,y */
                 altmode = is_known(&cpu->y);
@@ -1819,34 +1830,37 @@ void cpu_opt(unsigned int cod, uint32_t adr, int ln, linepos_t epoint) {
     }
     return;
 remove:
-    if (!in_macro && !in_function) err_msg2(ERROR_____REDUNDANT, "as it does not change anything", epoint);
+    suggest(ERROR_____REDUNDANT, OPT_REMOVE, "as it does not change anything", epoint);
     return;
 removecond:
-    if (!in_macro && !in_function) err_msg2(ERROR_____REDUNDANT, "as the condition is never met", epoint);
+    suggest(ERROR_____REDUNDANT, OPT_NEVER, "as the condition is never met", epoint);
     return;
 removeset:
-    if (!in_macro && !in_function) err_msg2(ERROR_____REDUNDANT, "as flag is already set", epoint);
+    suggest(ERROR_____REDUNDANT, OPT_REMOVE, "as flag is already set", epoint);
     return;
 removeclr:
-    if (!in_macro && !in_function) err_msg2(ERROR_____REDUNDANT, "as flag is already clear", epoint);
+    suggest(ERROR_____REDUNDANT, OPT_REMOVE, "as flag is already clear", epoint);
     return;
 jump:
-    if (!in_macro && !in_function) err_msg2(ERROR_____REDUNDANT, "as target is the next instruction", epoint);
+    suggest(ERROR_____REDUNDANT, OPT_REMOVE, "as target is the next instruction", epoint);
     return;
 constind:
-    if (!in_macro && !in_function) err_msg2(ERROR_____REDUNDANT, "indexing with a constant value", epoint);
+    suggest(ERROR_____REDUNDANT, OPT_REVIEW, "indexing with a constant value", epoint);
     return;
 constresult:
-    if (!in_macro && !in_function) err_msg2(ERROR__CONST_RESULT, NULL, epoint);
+    suggest(ERROR__CONST_RESULT, OPT_REVIEW, NULL, epoint);
     return;
 indresult:
-    if (!in_macro && !in_function) err_msg2(ERROR____IND_RESULT, NULL, epoint);
+    /* RLA, SLO and SRE also write the shifted value back to memory.
+       An LDA cannot replace that side effect. */
+    if (writes_memory) return;
+    suggest(ERROR____IND_RESULT, OPT_REVIEW, NULL, epoint);
     return;
 replace:
-    if (!in_macro && !in_function) err_msg2(ERROR___OPTIMIZABLE, optname, epoint);
+    suggest(ERROR___OPTIMIZABLE, OPT_REPLACE, optname, epoint);
     return;
 simplify:
-    if (!in_macro && !in_function) err_msg2(ERROR______SIMPLIFY, optname, epoint);
+    suggest(ERROR______SIMPLIFY, OPT_SIMPLIFY, optname, epoint);
 }
 
 void cpu_opt_invalidate(void) {

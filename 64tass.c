@@ -43,6 +43,7 @@
 #include "unicode.h"
 #include "listing.h"
 #include "optimizer.h"
+#include "analysis.h"
 #include "arguments.h"
 #include "ternary.h"
 #include "opt_bit.h"
@@ -393,6 +394,7 @@ static void compile_init(const char *name) {
 }
 
 static void compile_destroy(void) {
+    analysis_destroy();
     memcheck_destroy();
     destroy_lastlb();
     destroy_eval();
@@ -1361,7 +1363,7 @@ static bool section_start(linepos_t epoint) {
         tmp->address.mem = new_memblocks(ln, ln2);
         tmp->address.mem->lastaddr = tmp->address.address;
         tmp->address.mem->section = tmp;
-        if (diagnostics.optimize) cpu_opt_invalidate();
+        if (optimize_active()) cpu_opt_invalidate();
     } else if (tmp->usepass != pass) {
         address_t ln = tmp->address.mem->mem.p;
         size_t ln2 = tmp->address.mem->p;
@@ -1379,7 +1381,7 @@ static bool section_start(linepos_t epoint) {
         tmp->address.mem = new_memblocks(ln, ln2);
         tmp->address.mem->lastaddr = tmp->address.address;
         tmp->address.mem->section = tmp;
-        if (diagnostics.optimize) cpu_opt_invalidate();
+        if (optimize_active()) cpu_opt_invalidate();
     }
     tmp->usepass = pass;
     waitfor->what = W_SEND2;
@@ -1404,7 +1406,7 @@ static bool virtual_start(linepos_t epoint) {
     Obj *tmp = NULL;
     bool retval = false;
 
-    if (diagnostics.optimize) cpu_opt_invalidate();
+    if (optimize_active()) cpu_opt_invalidate();
     new_waitfor(W_ENDV2, epoint); waitfor->u.cmd_virtual.section_address = current_address; waitfor->u.cmd_virtual.label = NULL;
     new_instance(&section_address);
     section_address->wrapwarn = section_address->moved = false;
@@ -1616,7 +1618,7 @@ static MUST_CHECK Obj *tuple_scope(const Label *newlabel, Obj **o) {
     size_t newmembp;
     Obj *val = *o;
 
-    if (diagnostics.optimize && newlabel->ref) cpu_opt_invalidate();
+    if (optimize_active() && newlabel->ref) cpu_opt_invalidate();
     oaddr = current_address->address;
     if (val->obj == CODE_OBJ) {
         code = Code(val);
@@ -1679,7 +1681,7 @@ static size_t for_command(const Label *newlabel, List *lst, linepos_t epoint) {
     labels.p = 0;
     iter.data = NULL;
 
-    if (diagnostics.optimize) cpu_opt_invalidate();
+    if (optimize_active()) cpu_opt_invalidate();
     if (lst != NULL && newlabel != NULL) listing_equal2(Obj(lst), epoint->pos);
     else listing_line(epoint->pos);
 
@@ -2173,7 +2175,7 @@ static size_t rept_command(const Label *newlabel, List *lst, linepos_t epoint) {
     Obj *nf;
     size_t i = 0;
 
-    if (diagnostics.optimize) cpu_opt_invalidate();
+    if (optimize_active()) cpu_opt_invalidate();
     if (lst != NULL && newlabel != NULL) listing_equal2(Obj(lst), epoint->pos);
     else listing_line(epoint->pos);
     if (!get_exp(0, 1, 1, epoint)) cnt = 0;
@@ -2230,7 +2232,7 @@ static size_t while_command(const Label *newlabel, List *lst, linepos_t epoint) 
     const uint8_t *oldpline;
     uint8_t skip = 0;
 
-    if (diagnostics.optimize) cpu_opt_invalidate();
+    if (optimize_active()) cpu_opt_invalidate();
     if (lst != NULL && newlabel != NULL) listing_equal2(Obj(lst), epoint->pos);
     else listing_line(epoint->pos);
 
@@ -2710,7 +2712,7 @@ MUST_CHECK Obj *compile(void)
                     epoint2 = lpoint;
                     if (labelname.data[0] == '*') {
                         label = NULL;
-                        if (diagnostics.optimize) cpu_opt_invalidate();
+                        if (optimize_active()) cpu_opt_invalidate();
                         val = get_star();
                     } else if (tmp.op == O_COND) {
                         label = NULL; val = NULL;
@@ -2864,7 +2866,7 @@ MUST_CHECK Obj *compile(void)
                     starassign:
                         if (labelname.data[0] == '*') {
                             label = NULL;
-                            if (diagnostics.optimize) cpu_opt_invalidate();
+                            if (optimize_active()) cpu_opt_invalidate();
                         } else label = find_label3(&labelname, mycontext, strength);
                         lpoint.pos++; ignore();
                         opoint = lpoint; /* for no elements! */
@@ -3364,7 +3366,7 @@ MUST_CHECK Obj *compile(void)
                             bool doubledef = false;
                             Type *obj = (prm == CMD_STRUCT) ? STRUCT_OBJ : UNION_OBJ;
                             listing_line(0);
-                            if (diagnostics.optimize) cpu_opt_invalidate();
+                            if (optimize_active()) cpu_opt_invalidate();
                             new_waitfor((prm==CMD_STRUCT) ? W_ENDS : W_ENDU, &cmdpoint);waitfor->skip = 0;
                             label = new_label(&labelname, mycontext, strength, current_file_list);
 
@@ -3569,7 +3571,7 @@ MUST_CHECK Obj *compile(void)
                                 label->ref = false;
                             }
 
-                            if (diagnostics.optimize) cpu_opt_invalidate();
+                            if (optimize_active()) cpu_opt_invalidate();
                             listing_line(cmdpoint.pos);
                             if (get_exp(1, 1, 0, &cmdpoint)) {
                                 struct values_s *vs = get_val();
@@ -3845,13 +3847,13 @@ MUST_CHECK Obj *compile(void)
                         if (newlabel->update_after) {
                             newlabel->update_after = false;
                         } else {
-                            if (diagnostics.optimize && newlabel->ref) cpu_opt_invalidate();
+                            if (optimize_active() && newlabel->ref) cpu_opt_invalidate();
                             update_code(newlabel, Code(newlabel->value));
                             newmembp = get_mem(current_address->mem);
                             newlabel->defpass = pass;
                         }
                     } else {
-                        if (diagnostics.optimize) cpu_opt_invalidate();
+                        if (optimize_active()) cpu_opt_invalidate();
                         newlabel->value = Obj(create_code(&epoint));
                         newlabel->constant = true;
                         newlabel->owner = true;
@@ -4347,7 +4349,7 @@ MUST_CHECK Obj *compile(void)
                 } else {err_msg2(ERROR__MISSING_OPEN, ".section", &epoint); goto breakerr;}
                 break;
             case CMD_ENDU: /* .endu */
-                if (diagnostics.optimize) cpu_opt_invalidate();
+                if (optimize_active()) cpu_opt_invalidate();
                 if ((waitfor->skip & 1) != 0) listing_line(epoint.pos);
                 if (waitfor->what==W_ENDU) {
                     if ((waitfor->skip & 1) != 0) union_close(&epoint);
@@ -4361,7 +4363,7 @@ MUST_CHECK Obj *compile(void)
                 } else {err_msg2(ERROR__MISSING_OPEN, ".union", &epoint); goto breakerr;}
                 break;
             case CMD_ENDP: /* .endp */
-                if (diagnostics.optimize) cpu_opt_invalidate();
+                if (optimize_active()) cpu_opt_invalidate();
                 if ((waitfor->skip & 1) != 0) listing_line(epoint.pos);
                 if (close_waitfor(W_ENDP)) {
                 } else if (waitfor->what==W_ENDP2) {
@@ -4390,7 +4392,7 @@ MUST_CHECK Obj *compile(void)
                 } else {err_msg2(ERROR__MISSING_OPEN, ".page", &epoint); goto breakerr;}
                 break;
             case CMD_ENDALIGNBLK: /* .endalignblk */
-                if (diagnostics.optimize) cpu_opt_invalidate();
+                if (optimize_active()) cpu_opt_invalidate();
                 if ((waitfor->skip & 1) != 0) listing_line(epoint.pos);
                 if (close_waitfor(W_ENDALIGNBLK)) {
                 } else if (waitfor->what==W_ENDALIGNBLK2) {
@@ -4410,7 +4412,7 @@ MUST_CHECK Obj *compile(void)
                 } else {err_msg2(ERROR__MISSING_OPEN, ".alignblk", &epoint); goto breakerr;}
                 break;
             case CMD_HERE: /* .here */
-                if (diagnostics.optimize) cpu_opt_invalidate();
+                if (optimize_active()) cpu_opt_invalidate();
                 if ((waitfor->skip & 1) != 0) listing_line(epoint.pos);
                 if (close_waitfor(W_HERE)) {
                 } else if (waitfor->what==W_HERE2) {
@@ -4419,7 +4421,7 @@ MUST_CHECK Obj *compile(void)
                 } else {err_msg2(ERROR__MISSING_OPEN, ".logical", &epoint); goto breakerr;}
                 break;
             case CMD_ENDV: /* .endv */
-                if (diagnostics.optimize) cpu_opt_invalidate();
+                if (optimize_active()) cpu_opt_invalidate();
                 if ((waitfor->skip & 1) != 0) listing_line(epoint.pos);
                 if (close_waitfor(W_ENDV)) {
                 } else if (waitfor->what==W_ENDV2) {
@@ -4501,7 +4503,7 @@ MUST_CHECK Obj *compile(void)
             case CMD_BINARY: if ((waitfor->skip & 1) != 0)
                 { /* .binary */
                     struct mem_mark_s mm;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
 
                     if (prm<CMD_BYTE) {    /* .text .ptext .shift .shiftl .null */
                         argcount_t ln;
@@ -4701,7 +4703,7 @@ MUST_CHECK Obj *compile(void)
                     ival_t ival;
                     address_t addr;
 
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(epoint.pos);
                     if (!get_exp(0, 1, 1, &epoint)) goto breakerr;
                     vs = get_val();
@@ -4725,7 +4727,7 @@ MUST_CHECK Obj *compile(void)
                     atype_t am;
                     Obj *tmp;
 
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(epoint.pos);
                     new_waitfor(W_HERE2, &epoint);
                     waitfor->u.cmd_logical.laddr = current_address->unionmode ? current_address->l_union : current_address->l_address;
@@ -4935,7 +4937,7 @@ MUST_CHECK Obj *compile(void)
                     struct star_s *s = NULL;
                     uval_t itt;
                     const struct values_s *vs;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     if (newlabel != NULL && newlabel->value->obj == CODE_OBJ) {
                         Code(newlabel->value)->dtype = D_BYTE;
                     }
@@ -4992,7 +4994,7 @@ MUST_CHECK Obj *compile(void)
                     address_t size = 0;
                     const struct values_s *vs, *vs2;
                     Code *code;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     if (newlabel != NULL && newlabel->value->obj == CODE_OBJ) {
                         Code(newlabel->value)->dtype = D_BYTE;
                     }
@@ -5082,7 +5084,7 @@ MUST_CHECK Obj *compile(void)
                     Label *label;
                     address_t size = 0;
                     const struct values_s *vs;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     if (newlabel != NULL && newlabel->value->obj == CODE_OBJ) {
                         Code(newlabel->value)->dtype = D_BYTE;
                     }
@@ -5160,7 +5162,7 @@ MUST_CHECK Obj *compile(void)
                 { /* .fill */
                     address_t db = 0;
                     uval_t uval;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     if (newlabel != NULL && newlabel->value->obj == CODE_OBJ) {
                         Code(newlabel->value)->dtype = D_BYTE;
                     }
@@ -5180,7 +5182,7 @@ MUST_CHECK Obj *compile(void)
                 { /* .align */
                     uval_t uval = 256;
                     const struct values_s *vs;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     if (newlabel != NULL && newlabel->value->obj == CODE_OBJ) {
                         Code(newlabel->value)->dtype = D_BYTE;
                     }
@@ -5345,7 +5347,7 @@ MUST_CHECK Obj *compile(void)
                     };
                     str_t cpuname;
 
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(epoint.pos);
                     if (!get_exp(0, 1, 1, &epoint)) goto breakerr;
                     vs = get_val();
@@ -5425,7 +5427,7 @@ MUST_CHECK Obj *compile(void)
                     struct file_s *f = NULL;
                     struct values_s *vs;
                     str_t filename;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(epoint.pos);
                     if (!get_exp(0, 1, 1, &epoint)) goto breakerr;
                     vs = get_val();
@@ -5583,7 +5585,7 @@ MUST_CHECK Obj *compile(void)
             case CMD_PAGE: if ((waitfor->skip & 1) != 0)
                 { /* .page */
                     struct values_s *vs;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(epoint.pos);
                     new_waitfor(W_ENDP2, &epoint);
                     waitfor->u.cmd_page.addr = current_address->address;
@@ -5725,7 +5727,7 @@ MUST_CHECK Obj *compile(void)
             case CMD_UNION: /* .union */
                 new_waitfor(W_ENDU, &epoint);
                 if ((waitfor->skip & 1) != 0) {
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(0);
                     waitfor->u.cmd_union.unionmode = current_address->unionmode;
                     current_address->unionmode = true;
@@ -5744,7 +5746,7 @@ MUST_CHECK Obj *compile(void)
                     bool oldunionmode;
                     struct values_s *vs;
                     Type *obj;
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(0);
                     if (!get_exp(1, 1, 0, &epoint)) goto breakerr;
                     vs = get_val(); val = vs->val;
@@ -5778,7 +5780,7 @@ MUST_CHECK Obj *compile(void)
                     struct section_s *tmp3;
                     str_t sectionname;
 
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                     listing_line(epoint.pos);
                     epoint = lpoint;
                     sectionname.data = pline + lpoint.pos; sectionname.len = get_label(sectionname.data);
@@ -5801,7 +5803,7 @@ MUST_CHECK Obj *compile(void)
                             tmp3->address.mem = new_memblocks(ln, ln2);
                             tmp3->address.mem->lastaddr = tmp3->address.address;
                             tmp3->address.mem->section = tmp3;
-                            if (diagnostics.optimize) cpu_opt_invalidate();
+                            if (optimize_active()) cpu_opt_invalidate();
                             if (fixeddig && pass > max_pass) err_msg_cant_calculate(NULL, &epoint);
                             fixeddig = false;
                         }
@@ -5856,7 +5858,7 @@ MUST_CHECK Obj *compile(void)
                             tmp3->address.mem = new_memblocks(ln, ln2);
                             tmp3->address.mem->lastaddr = tmp3->address.address;
                             tmp3->address.mem->section = tmp3;
-                            if (diagnostics.optimize) cpu_opt_invalidate();
+                            if (optimize_active()) cpu_opt_invalidate();
                         }
                         tmp3->usepass = pass;
                         tmp3->defpass = pass;
@@ -6065,11 +6067,12 @@ static void one_pass(int argc, char **argv, int opts) {
     size_t ln2 = root_section.address.mem->p;
     str_t filename;
 
+    analysis_reset();
     if (arguments.memory != MEMORY_OFF) memcheck_reset();
     fixeddig = true;constcreated = false; fwcount = 0; efwcount = 0; error_reset();random_reseed(int_value[0], NULL);
     val_destroy(Obj(root_section.address.mem));
     root_section.address.mem = new_memblocks(0, 0);
-    if (diagnostics.optimize) cpu_opt_invalidate();
+    if (optimize_active()) cpu_opt_invalidate();
     for (i = opts - 1; i <= argc; i++) {
         set_cpumode(arguments.cpumode); if (pass == 1 && i == opts - 1) constcreated = false;
         star = databank = dpage = strength = 0;longaccu = longindex = autosize = false;
@@ -6104,7 +6107,7 @@ static void one_pass(int argc, char **argv, int opts) {
                 if (i != argc) {
                     val_destroy(Obj(root_section.address.mem));
                     root_section.address.mem = new_memblocks(ln, ln2);
-                    if (diagnostics.optimize) cpu_opt_invalidate();
+                    if (optimize_active()) cpu_opt_invalidate();
                 }
                 continue;
             }
@@ -6116,6 +6119,7 @@ static void one_pass(int argc, char **argv, int opts) {
         filename.len = strlen(argv[i]);
         cfile = file_open(&filename, NULL, dash_name(argv[i]) ? FILE_OPEN_STDIN : FILE_OPEN_SOURCE, &nopoint);
         if (cfile != NULL) {
+            analysis_boundary();
             cfile->cmdline = true;
             file_mark_source(cfile);
             cfile->open = true;
@@ -6127,6 +6131,7 @@ static void one_pass(int argc, char **argv, int opts) {
             cfile->open = false;
         }
     }
+    analysis_boundary();
     if (fwcount != 0 || efwcount != 0) fixeddig = false;
     if (fixeddig && root_section.members.root != NULL) section_sizecheck(root_section.members.root);
     /*garbage_collect();*/
@@ -6469,6 +6474,7 @@ int main2(int *argc2, char **argv2[]) {
             if (diagnostics.unused.macro || diagnostics.unused.consts || diagnostics.unused.label || diagnostics.unused.variable) unused_check(root_namespace);
         }
 
+        if (arguments.opt_report != NULL) analysis_write();
         if (arguments.memory != MEMORY_OFF && diagnostics.memory) memcheck_run();
 
         for (j = 0; j < arguments.symbol_output_len; j++) {

@@ -1,0 +1,9 @@
+src/analysis/nmos.asm:6:9: warning: possibly redundant as it does not change anything [-Woptimize]
+         tax                     ;@ aa /1 ~2
+         ^
+src/analysis/nmos.asm:10:9: warning: undocumented NMOS opcode: verify on the target CPU, no savings assumed [-Wcpu-model]
+         lax #1                  ;@ ab 01 /2
+         ^
+src/analysis/nmos.asm:11:9: warning: NMOS JAM (KIL) halts the CPU until reset [-Wcpu-model]
+         jam                     ;@ 02 /1 ~-
+         ^

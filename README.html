@@ -5295,6 +5295,61 @@ analysis done. Currently it's easy to fool with these constructs:</p>
 missed. Most CPUs are supported with the notable exception of 65816 and 65EL02,
 but this could improve in later versions.</p></dd>
 
+<dt><b>--opt-report</b>=&lt;file&gt;<a name="o_opt_report" href="#o_opt_report"></a>
+<dt><b>--no-opt-report</b><a name="o_no_opt_report" href="#o_no_opt_report"></a>
+<dd>Write or cancel the optimization report. Use <code>-</code> for standard output.
+The report runs the <a href="#o_Woptimize">-Woptimize</a> and
+<a href="#o_Wimmediate">-Wimmediate</a> checks independently of console warnings.
+It also lists CPU model hazards. Add <code>-Wregister-use</code> and
+<code>-Wsuspicious-address</code> for those checks.
+<pre>./65tass --opt-report=- --no-output test/src/analysis/savings.asm</pre>
+<p>Each row shows file and line, CPU address, opcode, source, check, suggestion,
+bytes saved and cycles saved. The 6502 example gives these estimates.</p>
+<table>
+<tr><th>Suggested edit<th>Bytes saved<th>Cycles saved
+<tr><td>Remove the second consecutive <code>CLC</code><td>1<td>2
+<tr><td>Use <code>TAX</code> for <code>LDX #42</code> after <code>LDA #42</code><td>1<td>0
+<tr><td>Replace a final <code>JSR</code> and <code>RTS</code> with <code>JMP</code> if stack use permits<td>1<td>9
+</table>
+<p>The total counts each fully estimated optimization once. Cycles are per
+execution. Branch paths, loop counts and overlapping alternatives can change
+the total. A question mark means no reliable estimate. A missing <code>#</code>
+would change a memory read into a constant. These checks and incomplete
+estimates are excluded from the total. Review entry points, memory side
+effects, flags and timing before editing code.</p>
+<p>Only the final pass is reported. The report follows source order, including
+assembled sections, and skips <code>.virtual</code>. It shares the CPU limitations
+of <code>-Woptimize</code> and never rewrites instructions.</p></dd>
+
+<dt><b>-Wregister-use</b><a name="o_Wregister_use" href="#o_Wregister_use"></a>
+<dd>Warn on the first read of A, X, Y or, where available, Z before a local
+write in a linear code sequence. Includes index registers. A new input,
+address gap, section or CPU change, call, return or unconditional jump starts
+a new sequence. The check models common instructions and does not follow all
+paths or infer calling conventions. The caller may have supplied the value.</dd>
+
+<dt><b>-Wsuspicious-address</b><a name="o_Wsuspicious_address" href="#o_Wsuspicious_address"></a>
+<dd>Warn on direct-page indirect pointers starting at <code>$ff</code> on
+8-bit targets, except indexed-indirect forms with an unknown pointer address.
+Also warn if an absolute JMP or JSR targets its own operand.</dd>
+
+<dt><b>-Wcpu-model</b><a name="o_Wcpu_model" href="#o_Wcpu_model"></a>
+<dd>Warn on MAP without a following EOM in a contiguous sequence on the 4510
+or 45GS02. The EA prefix of a 45GS02 instruction is not an EOM. STZ stores
+Z on the 65CE02 family. Check for a preceding write to Z before assuming
+the zero-store semantics of the 65C02.
+<p>With <code>--m6502</code>, JAM (sometimes called KIL) halts the NMOS CPU
+until reset. The accepted mnemonic is JAM. KIL remains available as a label.
+No optimization or timing savings are assumed for JAM, immediate LAX, ANE,
+SHA, SHS, SHX, SHY, LDS or ARR. The last two are treated conservatively.
+Verify undocumented behavior on the intended CPU. LAX from memory can establish
+both A and X. The optimizer preserves the memory writes of RLA, SLO and SRE
+in its suggestions.</p>
+<p>These three warnings are opt-in. Use <code>-Werror=cpu-model</code> to stop
+on a model hazard or <code>-Wno-cpu-model</code> to disable the console warning.
+They support <code>--error-json</code>. Only assembled instructions are inspected.
+Bytes in data directives are not decoded.</p></dd>
+
 <dt><b>-Wshadow</b><a name="o_Wshadow" href="#o_Wshadow"></a>
 <dd>Warn about symbol shadowing.
 

@@ -1,0 +1,9 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/analysis/bad.asm
+
+.1000    8d 00 04                 sta $0400                 sta $0400               ;@ 8d 00 04 /3
+.1003    b1 ff                    lda ($ff),y               lda ($ff),y             ;@ b1 ff /2
+.1005    4c 06 10                 jmp $1006                 jmp *+1                 ;@ 4c 06 10 /3
+
+;******  End of listing

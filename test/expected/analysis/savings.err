@@ -1,0 +1,12 @@
+src/analysis/savings.asm:5:9: warning: possibly redundant as flag is already clear [-Woptimize]
+         clc                     ;@ 18 /1
+         ^
+src/analysis/savings.asm:7:9: warning: could be shorter by using 'tax' instead [-Woptimize]
+         ldx #42                 ;@ a2 2a /2
+         ^
+src/analysis/savings.asm:8:13: warning: immediate addressing mode suggested [-Wimmediate]
+         lda 12                  ;@ a5 0c /2
+             ^
+src/analysis/savings.asm:10:9: warning: possibly redundant if last 'jsr' is changed to 'jmp' [-Woptimize]
+         rts                     ;@ 60 /1
+         ^

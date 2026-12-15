@@ -1,0 +1,13 @@
+;Offset  ;Cycles    ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/analysis/nmos.asm
+
+.1000    [ 3     ]  a7 12                    lax $12                   lax $12                 ;@ a7 12 /2 ~3
+.1002    [ 2     ]  aa                       tax                       tax                     ;@ aa /1 ~2
+.1003    [ 3     ]  87 13                    sax $13                   sax $13                 ;@ 87 13 /2 ~3
+.1005    [ 5     ]  c7 14                    dcp $14                   dcp $14                 ;@ c7 14 /2 ~5
+.1007    [ 5     ]  07 15                    slo $15                   slo $15                 ;@ 07 15 /2 ~5
+.1009    [ 2     ]  ab 01                    lax #$01                  lax #1                  ;@ ab 01 /2
+.100b    [ -     ]  02                       jam                       jam                     ;@ 02 /1 ~-
+
+;******  End of listing

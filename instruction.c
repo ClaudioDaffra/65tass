@@ -27,6 +27,7 @@
 #include "longjump.h"
 #include "arguments.h"
 #include "optimizer.h"
+#include "analysis.h"
 
 #include "addressobj.h"
 #include "listobj.h"
@@ -128,7 +129,9 @@ MUST_CHECK Error *err_addressing(atype_t am, linepos_t epoint, int prm) {
 }
 
 static void dump_instr(unsigned int cod, uint32_t adr, int ln, linepos_t epoint)  {
-    if (diagnostics.optimize) cpu_opt((uint8_t)cod, adr, ln, epoint);
+    if (analysis_active() && !analysis_instruction(cod, adr, ln, epoint)) {
+        if (optimize_active()) cpu_opt_invalidate();
+    } else if (optimize_active()) cpu_opt((uint8_t)cod, adr, ln, epoint);
     if (ln >= 0) {
         uint8_t *d;
         uint32_t temp;
@@ -742,21 +745,21 @@ retry:
                             lj = NULL;
                             opc = -1;
                         }
-                        if (diagnostics.optimize) cpu_opt_long_branch(cnmemonic[OPR_REL]);
+                        if (optimize_active()) cpu_opt_long_branch(cnmemonic[OPR_REL]);
                         dump_instr(cnmemonic[OPR_REL] ^ 0x20, opc < 0 ? 3 : 1, 1, epoint);
                         if (lj != NULL) {
                             lj->dest = current_address->l_address;
                             lj->defpass = pass;
                         }
                         if (diagnostics.long_branch) err_msg2(ERROR___LONG_BRANCH, NULL, epoint2);
-                        if (diagnostics.optimize) cpu_opt_long_branch(0xea);
+                        if (optimize_active()) cpu_opt_long_branch(0xea);
                         if (opc < 0) {
                             err = instruction((current_cpu->brl >= 0 && !longbranchasjmp && !crossbank) ? current_cpu->brl : current_cpu->jmp, w, vals, argc, epoint);
                         } else {
                             err = NULL;
                             dump_instr((uint8_t)opc, 1, 0, epoint);
                         }
-                        if (diagnostics.optimize) cpu_opt_long_branch(0);
+                        if (optimize_active()) cpu_opt_long_branch(0);
                         goto branchend;
                     }
                     if (opr == OPR_BIT_ZP_REL) {
@@ -789,21 +792,21 @@ retry:
                             lj = NULL;
                             opc = -1;
                         }
-                        if (diagnostics.optimize) cpu_opt_long_branch(cnmemonic[OPR_BIT_ZP_REL] ^ longbranch);
+                        if (optimize_active()) cpu_opt_long_branch(cnmemonic[OPR_BIT_ZP_REL] ^ longbranch);
                         dump_instr(cnmemonic[OPR_BIT_ZP_REL] ^ 0x80 ^ longbranch, xadr | (opc < 0 ? 0x300u : 0x100u), 2, epoint);
                         if (lj != NULL) {
                             lj->dest = current_address->l_address;
                             lj->defpass = pass;
                         }
                         if (diagnostics.long_branch) err_msg2(ERROR___LONG_BRANCH, NULL, epoint2);
-                        if (diagnostics.optimize) cpu_opt_long_branch(0xea);
+                        if (optimize_active()) cpu_opt_long_branch(0xea);
                         if (opc < 0) {
                             err = instruction(current_cpu->jmp, w, &vals[2], argc - 2, epoint);
                         } else {
                             err = NULL;
                             dump_instr((uint8_t)opc, 1, 0, epoint);
                         }
-                        if (diagnostics.optimize) cpu_opt_long_branch(0);
+                        if (optimize_active()) cpu_opt_long_branch(0);
                         goto branchend;
                     } else {/* bra */
                         if (cnmemonic[OPR_REL] == 0x82 && opcode == c65el02.opcode) { /* not a branch ! */
@@ -868,15 +871,15 @@ retry:
                     if (after) {
                         if ((cnmemonic[OPR_REL] & 0x1f) == 0x10) {
                             if (adr == 1) {
-                                if (diagnostics.optimize) cpu_opt_long_branch(cnmemonic[OPR_REL] | 0x100U);
+                                if (optimize_active()) cpu_opt_long_branch(cnmemonic[OPR_REL] | 0x100U);
                                 dump_instr(cnmemonic[OPR_REL] ^ 0x20, 1, 0, epoint);
-                                if (diagnostics.optimize) cpu_opt_long_branch(0);
+                                if (optimize_active()) cpu_opt_long_branch(0);
                                 err = NULL;
                                 goto branchend;
                             } else if (adr == 2 && (opcode == c65ce02.opcode || opcode == c4510.opcode || opcode == c45gs02.opcode)) {
-                                if (diagnostics.optimize) cpu_opt_long_branch(cnmemonic[OPR_REL] | 0x100U);
+                                if (optimize_active()) cpu_opt_long_branch(cnmemonic[OPR_REL] | 0x100U);
                                 dump_instr(cnmemonic[OPR_REL] ^ 0x23, 2, 0, epoint);
-                                if (diagnostics.optimize) cpu_opt_long_branch(0);
+                                if (optimize_active()) cpu_opt_long_branch(0);
                                 err = NULL;
                                 goto branchend;
                             }
@@ -1333,7 +1336,16 @@ retry:
                     }
 
                     if (is_amode(amode, ADR_ZP) && uval3 <= 0xffff && dpage <= 0xffff && (uint16_t)(uval3 - dpage) <= 0xff) {
-                        if (diagnostics.immediate && opr == OPR_ZP && is_amode(amode, ADR_IMMEDIATE) && (val->obj != CODE_OBJ || Code(val)->memblocks->enumeration) && val->obj != ADDRESS_OBJ) err_msg2(ERROR_NONIMMEDCONST, NULL, epoint2);
+                        /* Never suggest the unstable NMOS LAX #imm ($ab) for a memory load. */
+                        bool candidate = (diagnostics.immediate || arguments.opt_report != NULL)
+                            && opr == OPR_ZP && is_amode(amode, ADR_IMMEDIATE)
+                            && (val->obj != CODE_OBJ || Code(val)->memblocks->enumeration)
+                            && val->obj != ADDRESS_OBJ
+                            && !(current_cpu == &c6502i && (cnmemonic[OPR_IMMEDIATE] == 0xab
+                                || cnmemonic[OPR_IMMEDIATE] == 0x80));
+                        if (candidate && arguments.opt_report != NULL)
+                            analysis_immediate(cnmemonic[OPR_ZP], cnmemonic[OPR_IMMEDIATE], uval, epoint);
+                        if (candidate && diagnostics.immediate) err_msg2(ERROR_NONIMMEDCONST, NULL, epoint2);
                         else if (w != 3 && w != 0) err_msg_address_mismatch(opr-0, opr-w, epoint2);
                         adr = uval - dpage; w = 0;
                         if (opcode == c65el02.opcode || opcode == w65816.opcode) {

@@ -361,6 +361,24 @@ Warn about optimizable code.
 Warns on things that could be optimized, at least according to the limited
 analysis done.
 .TP 0.5i
+\fB\-\-opt\-report\fR=\fIfile\fR
+Report possible optimizations by source line, with estimated bytes and
+cycles saved per execution. Use \fB\-\fR for standard output.
+Unknown costs and possible missing immediate markers are excluded from
+totals. Instructions are never rewritten. Cancel with \fB\-\-no\-opt\-report\fR.
+.TP 0.5i
+\fB\-Wregister\-use\fR
+Warn on a register read before a local write in a linear code sequence.
+.TP 0.5i
+\fB\-Wsuspicious\-address\fR
+Warn on indirect pointers at the end of the direct page and jumps or
+calls into their own operand.
+.TP 0.5i
+\fB\-Wcpu\-model\fR
+Warn on CPU hazards including NMOS JAM, undocumented operations with
+uncertain behavior, MAP without EOM and STZ with no local write to Z
+on the 65CE02 family.
+.TP 0.5i
 \fB\-Wshadow\fR
 Warn about symbol shadowing.
 Checks if local variables \(aqshadow\(aq other variables of same name in upper

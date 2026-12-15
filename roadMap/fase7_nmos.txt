@@ -1,0 +1,7 @@
+; 65tass optimization report (estimates per execution, no code changes)
+; file:line  PC  opcode  source | check | suggestion | bytes saved | cycles saved
+test/src/analysis/nmos.asm:6  $1002  aa  tax | optimize | consider removing this instruction as it does not change anything | 1 | 2
+test/src/analysis/nmos.asm:10  $1009  ab  lax #1 | cpu-model | undocumented NMOS opcode: verify on the target CPU, no savings assumed | ? | ?
+test/src/analysis/nmos.asm:11  $100b  02  jam | cpu-model | NMOS JAM (KIL) halts the CPU until reset | ? | ?
+; Estimated savings: 1 byte, 2 cycles
+; Only fully costed optimizations. Excludes '?' and immediate checks. Review alternatives before editing.

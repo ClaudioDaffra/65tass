@@ -7,7 +7,7 @@ OBJS = 64tass.obj opcodes.obj str.obj avl.obj my_getopt.obj eval.obj error.obj s
  registerobj.obj dictobj.obj namespaceobj.obj operobj.obj gapobj.obj typeobj.obj noneobj.obj \
  longjump.obj wchar.obj math.obj arguments.obj optimizer.obj opt_bit.obj labelobj.obj \
  errorobj.obj macroobj.obj mfuncobj.obj symbolobj.obj anonsymbolobj.obj memblocksobj.obj \
- foldobj.obj main.obj console.obj encobj.obj argvalues.obj cycles.obj sourcemap.obj memcheck.obj
+ foldobj.obj main.obj console.obj encobj.obj argvalues.obj cycles.obj sourcemap.obj memcheck.obj analysis.obj
 LDLIBS = 
 CFLAGS = /O2 /nologo /W3 /D_CRT_SECURE_NO_WARNINGS /wd4996 /wd4146
 TARGET = 65tass.exe
@@ -29,7 +29,7 @@ $(TARGET): $(OBJS)
  strobj.h addressobj.h boolobj.h bytesobj.h intobj.h bitsobj.h \
  functionobj.h namespaceobj.h operobj.h gapobj.h typeobj.h noneobj.h \
  registerobj.h labelobj.h errorobj.h macroobj.h mfuncobj.h memblocksobj.h \
- symbolobj.h anonsymbolobj.h dictobj.h encobj.h cycles.h sourcemap.h memcheck.h
+ symbolobj.h anonsymbolobj.h dictobj.h encobj.h cycles.h sourcemap.h memcheck.h analysis.h
 addressobj.obj: addressobj.c addressobj.h obj.h attributes.h inttypes.h \
  values.h stdbool.h error.h errors_e.h eval.h oper_e.h variables.h \
  arguments.h boolobj.h strobj.h intobj.h typeobj.h noneobj.h errorobj.h \
@@ -110,7 +110,7 @@ functionobj.obj: functionobj.c functionobj.h obj.h attributes.h inttypes.h \
  codeobj.h memblocksobj.h
 gapobj.obj: gapobj.c gapobj.h obj.h attributes.h inttypes.h eval.h \
  stdbool.h oper_e.h variables.h values.h strobj.h boolobj.h typeobj.h
-instruction.obj: instruction.c instruction.h attributes.h stdbool.h \
+instruction.obj: instruction.c instruction.h analysis.h attributes.h stdbool.h \
  inttypes.h opcodes.h 64tass.h wait_e.h section.h avl.h str.h file.h \
  listing.h error.h errors_e.h longjump.h arguments.h optimizer.h \
  addressobj.h obj.h values.h listobj.h registerobj.h codeobj.h typeobj.h \
@@ -174,7 +174,7 @@ operobj.obj: operobj.c operobj.h obj.h attributes.h inttypes.h oper_e.h \
  strobj.h stdbool.h typeobj.h
 opt_bit.obj: opt_bit.c opt_bit.h stdbool.h attributes.h error.h errors_e.h \
  inttypes.h
-optimizer.obj: optimizer.c optimizer.h inttypes.h stdbool.h error.h \
+optimizer.obj: optimizer.c optimizer.h analysis.h arguments.h inttypes.h stdbool.h error.h \
  attributes.h errors_e.h section.h avl.h str.h opcodes.h opt_bit.h \
  macro.h wait_e.h
 registerobj.obj: registerobj.c registerobj.h obj.h attributes.h inttypes.h \
@@ -186,6 +186,9 @@ section.obj: section.c section.h avl.h attributes.h stdbool.h str.h \
  mem.h
 str.obj: str.c str.h inttypes.h unicode.h attributes.h stdbool.h error.h \
  errors_e.h arguments.h
+analysis.obj: analysis.c analysis.h arguments.h error.h errors_e.h 64tass.h \
+ section.h file.h opcodes.h cycles.h instruction.h unicode.h stdbool.h inttypes.h \
+ attributes.h wait_e.h avl.h str.h
 memcheck.obj: memcheck.c memcheck.h arguments.h section.h error.h 64tass.h \
  macro.h stdbool.h inttypes.h attributes.h wait_e.h avl.h str.h errors_e.h
 sourcemap.obj: sourcemap.c sourcemap.h stdbool.h inttypes.h error.h \

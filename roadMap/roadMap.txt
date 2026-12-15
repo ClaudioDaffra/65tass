@@ -469,6 +469,17 @@ Estendere -Woptimize e -Wimmediate con un report di byte e cicli risparmiabili; 
 Nuovi avvisi di analisi statica: registro usato senza valore, indirizzi sospetti, problemi legati al modello di CPU.
 Prove: casi buoni e cattivi per ogni nuovo avviso.
 
+STATO (2026-12-15): FATTA. Rapporto in roadMap/fase7_rapporto.txt.
+- --opt-report=<file> mostra sorgente, riga, PC, opcode, suggerimento
+  e risparmio stimato in byte e cicli. Con - scrive su stdout.
+  Nessuna riscrittura. I costi incerti e il possibile # mancante
+  restano fuori dal totale.
+- -Wregister-use, -Wsuspicious-address e -Wcpu-model sono facoltativi.
+  Supportano -Werror, -Wno- e --error-json. Analisi locale per sequenze
+  di codice, con controlli per NMOS, STZ e MAP/EOM.
+- Esempi in test/src/analysis. Report generati in roadMap/fase7_esempio.txt
+  e roadMap/fase7_nmos.txt. I casi JAM sono solo per assemblaggio.
+
 Fase 8 – Build incrementale (priorità alta)
 
 Basata sul file delle dipendenze (-M): ricompilare solo ciò che cambia, quando il modello di assemblaggio lo consente.

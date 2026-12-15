@@ -88,7 +88,7 @@ static const struct arguments_s arguments_default = {
         {0,0,0}, /* vice_pos */
         NULL     /* vice */
     },
-    MEMORY_OFF, {0,0,0,0}
+    MEMORY_OFF, {0,0,0,0}, {0,0,0}, NULL
 };
 
 static const struct diagnostics_s diagnostics_default = {
@@ -132,7 +132,8 @@ static const struct diagnostics_s diagnostics_default = {
     false,       /* float_round */
     true,        /* size_larger */
     true,        /* priority */
-    true         /* memory (requires a target) */
+    true,        /* memory (requires a target) */
+    false, false, false /* register-use, suspicious-address, cpu-model */
 };
 
 static const struct diagnostics_s diagnostic_errors_default = {
@@ -176,7 +177,8 @@ static const struct diagnostics_s diagnostic_errors_default = {
     false,       /* float_round */
     false,       /* size_larger */
     false,       /* priority */
-    false        /* memory */
+    false,       /* memory */
+    false, false, false
 };
 
 static struct diagnostics_s diagnostic_no_all;
@@ -223,7 +225,8 @@ static const struct diagnostics_s diagnostic_all_default = {
     true,        /* float_round */
     true,        /* size_larger */
     true,        /* priority */
-    true         /* memory (requires a target) */
+    true,        /* memory (requires a target) */
+    false, false, false /* opt-in, like -Woptimize */
 };
 
 static struct diagnostics_s diagnostic_no_error_all;
@@ -270,7 +273,8 @@ static const struct diagnostics_s diagnostic_error_all_default = {
     true,        /* float_round */
     true,        /* size_larger */
     true,        /* priority */
-    true         /* memory (requires a target) */
+    true,        /* memory (requires a target) */
+    true, true, true
 };
 
 struct w_options_s {
@@ -318,6 +322,9 @@ static const struct w_options_s w_options[] = {
     {"size-larger",     &diagnostics.size_larger},
     {"priority",        &diagnostics.priority},
     {"memory",          &diagnostics.memory},
+    {"register-use",    &diagnostics.register_use},
+    {"suspicious-address", &diagnostics.suspicious_address},
+    {"cpu-model",       &diagnostics.cpu_model},
     {NULL,              NULL}
 };
 
@@ -391,7 +398,7 @@ enum {
     OUTPUT_EXEC, M45GS02, CTAGS_LABELS, CODY_BIN, WDC_BIN, OUTPUT_RECORD_SIZE,
     COLOR_DIAG, AUTO_COLOR_DIAG, NO_COLOR_DIAG, MNONE, LIST_CYCLES, NO_LIST_CYCLES,
     LIST_CLASSIC, NO_LIST_CLASSIC, ERROR_JSON, ERROR_JSON_APPEND, NO_ERROR_JSON,
-    CHECK_C64, CHECK_C65, NO_CHECK_MEMORY,
+    CHECK_C64, CHECK_C65, NO_CHECK_MEMORY, OPT_REPORT, NO_OPT_REPORT,
     SOURCE_MAP, NO_SOURCE_MAP, SOURCE_MAP_VICE, NO_SOURCE_MAP_VICE
 };
 
@@ -482,6 +489,8 @@ static const struct my_option long_options[] = {
     {"check-c64"        , my_optional_argument, NULL,  CHECK_C64},
     {"check-c65"        , my_optional_argument, NULL,  CHECK_C65},
     {"no-check-memory"  , my_no_argument      , NULL,  NO_CHECK_MEMORY},
+    {"opt-report"       , my_required_argument, NULL,  OPT_REPORT},
+    {"no-opt-report"    , my_no_argument      , NULL,  NO_OPT_REPORT},
     {"source-map"       , my_required_argument, NULL,  SOURCE_MAP},
     {"no-source-map"    , my_no_argument      , NULL,  NO_SOURCE_MAP},
     {"source-map-vice"  , my_required_argument, NULL,  SOURCE_MAP_VICE},
@@ -568,6 +577,7 @@ static address_t check_outputs(void) {
     if (arguments.make.name != NULL && dash_name(arguments.make.name)) tostdout = true;
     if (arguments.error.json != NULL && dash_name(arguments.error.json)) tostdout = true;
     if (arguments.source_map.name != NULL && dash_name(arguments.source_map.name)) tostdout = true;
+    if (arguments.opt_report != NULL && dash_name(arguments.opt_report)) tostdout = true;
     if (arguments.source_map.vice != NULL && dash_name(arguments.source_map.vice)) tostdout = true;
     if (!tostdout) {
         for (i = 0; i < arguments.symbol_output_len; i++) {
@@ -818,6 +828,8 @@ int init_arguments(int *argc2, char **argv2[]) {
                 }
                 break;
             case NO_CHECK_MEMORY: arguments.memory = MEMORY_OFF; break;
+            case OPT_REPORT: arguments.opt_report = my_optarg; get_arg(&get_args, &arguments.report_pos); break;
+            case NO_OPT_REPORT: arguments.opt_report = NULL; break;
             case SOURCE_MAP: arguments.source_map.name = my_optarg; get_arg(&get_args, &arguments.source_map.name_pos); break;
             case NO_SOURCE_MAP: arguments.source_map.name = NULL; arguments.source_map.name_pos.start = 0; arguments.source_map.name_pos.line = 0; arguments.source_map.name_pos.pos = 0; break;
             case SOURCE_MAP_VICE: arguments.source_map.vice = my_optarg; get_arg(&get_args, &arguments.source_map.vice_pos); break;
@@ -849,6 +861,7 @@ int init_arguments(int *argc2, char **argv2[]) {
                "        [--list-cycles] [--list-classic] [--tab-size=<value>]\n"
                "        [--check-c64[=HH]] [--check-c65[=AA,XX,YY,ZZ]] [--no-check-memory]\n"
                "        [--source-map=<file>] [--source-map-vice=<file>]\n"
+               "        [--opt-report=<file>] [--no-opt-report]\n"
                "        [--verbose-list] [-W<option>]\n"
                "        [--dependencies=<file>] [--dependencies-append=<file>] [--make-phony]\n"
                "        [--output=<file>] [--output-append=<file>] [--output-exec=<expr>]\n"
@@ -926,6 +939,9 @@ int init_arguments(int *argc2, char **argv2[]) {
                "  -Wno-star-assign       No label multiply warnings\n"
                "  -Wold-equal            Warn about old equal operator\n"
                "  -Woptimize             Optimization warnings\n"
+               "  -Wregister-use         Register read before a local write\n"
+               "  -Wsuspicious-address   Pointer wrap or jump into its own operand\n"
+               "  -Wcpu-model            CPU-specific hazards, including NMOS JAM\n"
                "  -Wshadow               Check symbol shadowing\n"
                "  -Wstrict-bool          No implicit bool conversions\n"
                "  -Wunused               Warn about unused symbols\n"
@@ -997,6 +1013,8 @@ int init_arguments(int *argc2, char **argv2[]) {
                "      --check-c64[=HH]   Check C64 memory ($01 in hex, default 37)\n"
                "      --check-c65[=AA,XX,YY,ZZ] Check C65 MAP (hex registers, default zero)\n"
                "      --no-check-memory  Disable memory checks and extended --map\n"
+               "      --opt-report=<f>   Optimization suggestions and savings (- for stdout)\n"
+               "      --no-opt-report    Cancel the optimization report\n"
                "      --source-map=<f>   Address to source line map into <file>\n"
                "      --source-map-vice=<f> Source lines as VICE labels into <file>\n"
                "\n"

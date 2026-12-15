@@ -1,0 +1,3 @@
+src/analysis/strict.asm:7:9: error: NMOS JAM (KIL) halts the CPU until reset [-Wcpu-model]
+         jam
+         ^

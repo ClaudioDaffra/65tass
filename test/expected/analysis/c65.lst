@@ -1,0 +1,13 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/analysis/c65.asm
+
+.2000    64 10                    stz $10                   stz $10                 ;@ 64 10 /2
+.2002    a3 00                    ldz #$00                  ldz #0                  ;@ a3 00 /2
+.2004    64 11                    stz $11                   stz $11                 ;@ 64 11 /2
+.2006    5c                       map                       map                     ;@ 5c /1
+.2007    ea                       nop                       eom                     ;@ ea /1
+.2008    5c                       map                       map                     ;@ 5c /1
+.2009    60                       rts                       rts                     ;@ 60 /1
+
+;******  End of listing

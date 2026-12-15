@@ -217,6 +217,37 @@ Relative paths and `-I` work as for `.include`.
     ./65tass -b -o demo.bin test/src/once/basic.asm
     bash test/run_tests.sh once/
 
+## Optimization report and static checks
+
+Generate a report without writing a binary, or print it to standard output.
+
+    ./65tass --opt-report=report.txt --no-output test/src/analysis/savings.asm
+    ./65tass --opt-report=- --no-output -Wregister-use -Wsuspicious-address -Wcpu-model program.asm
+
+Each row gives the source location, CPU address, opcode, instruction, advice
+and estimated savings in bytes and cycles. On a 6502 the second of two
+consecutive `clc` instructions can save one byte and two cycles. The report
+does not edit the source or change the emitted bytes. Check entry points,
+stack use, flags and timing before applying a suggestion.
+
+`--opt-report` runs the optimization and immediate checks independently of
+the corresponding console warnings. A possible missing `#` changes the
+meaning of a memory read. These checks and rows with unknown costs (`?`)
+are excluded from totals. `--no-opt-report` cancels the report.
+
+- `-Wregister-use` warns on a register read before a local write. A caller
+  may have supplied the value.
+- `-Wsuspicious-address` checks indirect pointers at the end of the direct
+  page and jumps or calls into their own operands.
+- `-Wcpu-model` checks processor-specific hazards, including MAP without
+  EOM on the 4510 and the meaning of STZ on the 65CE02 family.
+
+For undocumented NMOS opcodes, use `--m6502`. JAM (also known as KIL)
+halts the CPU until reset. Use `-Werror=cpu-model` to reject it and other
+flagged hazards. The NMOS example is for assembly only.
+
+    ./65tass --m6502 --opt-report=- --no-output test/src/analysis/nmos.asm
+
 ## Tests
 
 `test/` holds a regression suite: one source per CPU (all 256 opcodes for the

@@ -297,6 +297,19 @@ static bool new_error_msg2(bool type, linepos_t epoint) {
     return new_error_msg(type ? SV_ERROR : SV_WARNING, current_file_list, epoint);
 }
 
+void err_msg_analysis(const struct file_list_s *file, linepos_t point,
+                      const char *name, const char *text, bool as_error) {
+    struct errorentry_s *err = new_error_msg_common(NULL);
+    err->severity = as_error ? SV_ERROR : SV_WARNING;
+    err->file_list = file;
+    err->epoint = *point;
+    err->caret = point->pos;
+    adderror(text);
+    adderror(" [-W");
+    adderror(name);
+    adderror("]");
+}
+
 static FAST_CALL int file_list_compare(const struct avltree_node *aa, const struct avltree_node *bb)
 {
     const struct file_list_s *a = &cavltree_container_of(aa, struct file_listnode_s, node)->flist;
@@ -458,6 +471,7 @@ static const char *const terr_fatal[] = {
     "can't write error file",
     "can't write map file",
     "can't write source map file",
+    "can't write optimization report",
     "file recursion",
     "macro recursion too deep",
     "function recursion too deep",
@@ -520,6 +534,7 @@ void err_msg2(Error_types no, const void *prm, linepos_t epoint) {
             adderror((const char *)prm);
             adderror(" [-Woptimize]");
             break;
+        case ERROR____IND_RESULT:
         case ERROR__CONST_RESULT:
             more = new_error_msg2(diagnostic_errors.optimize, epoint);
             adderror(terr_warning[no]);

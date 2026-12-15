@@ -446,7 +446,7 @@ Obj *macro_recurse(Wait_types t, Obj *tmp2, Namespace *context, linepos_t epoint
         struct star_s *s = new_star(vline);
         struct star_s *stree_old = star_tree;
 
-        if (diagnostics.optimize) cpu_opt_invalidate();
+        if (optimize_active()) cpu_opt_invalidate();
         if (s->pass != 0 && s->addr != star) {
             if (fixeddig && pass > max_pass) err_msg_cant_calculate(NULL, &lpoint);
             fixeddig = false;
@@ -573,7 +573,7 @@ Obj *mfunc_recurse(Mfunc *mfunc, Namespace *context, uint8_t strength, linepos_t
         bool in_macro_old = in_macro;
         in_macro = false;
 
-        if (diagnostics.optimize) cpu_opt_invalidate();
+        if (optimize_active()) cpu_opt_invalidate();
         if (s->pass != 0 && s->addr != star) {
             if (fixeddig && pass > max_pass) err_msg_cant_calculate(NULL, &lpoint);
             fixeddig = false;
@@ -988,7 +988,7 @@ Obj *mfunc2_recurse(Mfunc *mfunc, Funcargs *v2, linepos_t epoint) {
                 }
             }
         } else {
-            if (diagnostics.optimize) cpu_opt_invalidate();
+            if (optimize_active()) cpu_opt_invalidate();
 
             new_waitfor(W_ENDF3, epoint);
 

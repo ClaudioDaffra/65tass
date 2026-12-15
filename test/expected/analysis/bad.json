@@ -1,0 +1,6 @@
+{"program":"65tass","version":"*","format":1,"diagnostics":[
+{"severity":"warning","name":"-Wregister-use","message":"register A read before a local write in this code sequence","file":"src/analysis/bad.asm","line":5,"column":9,"source":"        sta $0400               ;@ 8d 00 04 /3","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wsuspicious-address","message":"indirect pointer at $ff crosses the end of the direct page","file":"src/analysis/bad.asm","line":6,"column":9,"source":"        lda ($ff),y             ;@ b1 ff /2","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wregister-use","message":"register Y read before a local write in this code sequence","file":"src/analysis/bad.asm","line":6,"column":9,"source":"        lda ($ff),y             ;@ b1 ff /2","included_from":[],"notes":[]},
+{"severity":"warning","name":"-Wsuspicious-address","message":"jump or call targets its own operand","file":"src/analysis/bad.asm","line":7,"column":9,"source":"        jmp *+1                 ;@ 4c 06 10 /3","included_from":[],"notes":[]}
+],"errors":0,"warnings":4}

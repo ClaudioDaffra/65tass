@@ -4592,6 +4592,66 @@ default, the others are disabled.
     missed. Most CPUs are supported with the notable exception of 65816 and
     65EL02, but this could improve in later versions.
 
+--opt-report=<file>
+--no-opt-report
+    Write or cancel the optimization report. Use - for standard output.
+    The report runs the -Woptimize and -Wimmediate checks independently
+    of the console warnings. It also lists CPU model hazards. Add
+    -Wregister-use and -Wsuspicious-address for those checks. Use
+    --no-output to analyze without writing a binary.
+
+    ./65tass --opt-report=- --no-output test/src/analysis/savings.asm
+
+    Each row shows file and line, CPU address, opcode, source, check,
+    suggestion, bytes saved and cycles saved. The second CLC in the
+    example can save one byte and two cycles on a 6502. A TAX replacing
+    LDX #42 after LDA #42 saves one byte and zero cycles. A final JSR
+    followed by RTS may be replaced by JMP if the callee does not depend
+    on the extra return address. That saves one byte and nine cycles.
+
+    The total counts each fully estimated optimization once. Cycles are
+    per execution. Branch paths, loop counts and overlapping alternatives
+    can change the total. A question mark means no reliable estimate.
+    A missing # would change a memory read into a constant. These checks
+    and incomplete estimates are excluded from the total. Review entry
+    points, memory side effects, flags and timing before editing code.
+
+    Only the final assembly pass is reported. The report follows source
+    order, including assembled sections, and skips .virtual. It shares the
+    CPU limitations of -Woptimize and never rewrites instructions.
+
+-Wregister-use
+    Warn on the first read of A, X, Y or, where available, Z before
+    a local write in a linear code sequence. Includes index registers.
+    A new input, address gap, section or CPU change, call, return or
+    unconditional jump starts a new sequence. The check models common
+    instructions and does not follow all paths or infer calling conventions.
+    A value may have been supplied by the caller.
+
+-Wsuspicious-address
+    Warn on direct-page indirect pointers starting at $ff on 8-bit
+    targets, except indexed-indirect forms with an unknown pointer
+    address. Also warn if an absolute JMP or JSR targets its own operand.
+
+-Wcpu-model
+    Warn on MAP without a following EOM in a contiguous sequence on the
+    4510 or 45GS02. The EA prefix of a 45GS02 instruction is not an EOM.
+    STZ stores Z on the 65CE02 family. Check for a preceding write to Z
+    before assuming the zero-store semantics of the 65C02.
+
+    With --m6502, JAM (sometimes called KIL) halts the NMOS CPU until
+    reset. The accepted mnemonic is JAM. KIL remains available as a label.
+    No optimization or timing savings are assumed for JAM, immediate LAX,
+    ANE, SHA, SHS, SHX, SHY, LDS or ARR. The last two are treated
+    conservatively. Verify undocumented behavior on the intended CPU.
+    LAX from memory can establish both A and X. The optimizer preserves
+    the memory writes of RLA, SLO and SRE in its suggestions.
+
+    These three warnings are opt-in. Use -Werror=cpu-model to stop on a
+    model hazard, or -Wno-cpu-model to disable the console warning.
+    Like other warnings, they support --error-json. Only assembled
+    instructions are inspected. Bytes in data directives are not decoded.
+
 -Wshadow
     Warn about symbol shadowing.
 

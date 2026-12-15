@@ -1,0 +1,10 @@
+;Offset  ;Hex                     ;Monitor          ;Source
+
+;******  Processing input file: src/analysis/good.asm
+
+.1000    a0 00                    ldy #$00                  ldy #0                  ;@ a0 00 /2
+.1002    b1 fe                    lda ($fe),y               lda ($fe),y             ;@ b1 fe /2
+.1004    8d 00 04                 sta $0400                 sta $0400               ;@ 8d 00 04 /3
+.1007    60                       rts                       rts                     ;@ 60 /1
+
+;******  End of listing

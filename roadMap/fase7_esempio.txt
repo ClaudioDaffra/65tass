@@ -1,0 +1,8 @@
+; 65tass optimization report (estimates per execution, no code changes)
+; file:line  PC  opcode  source | check | suggestion | bytes saved | cycles saved
+test/src/analysis/savings.asm:5  $1001  18  clc | optimize | consider removing this instruction as flag is already clear | 1 | 2
+test/src/analysis/savings.asm:7  $1004  a2  ldx #42 | optimize | consider 'tax' instead | 1 | 0
+test/src/analysis/savings.asm:8  $1006  a5  lda 12 | immediate | use # only if a constant was intended (changes the memory read) | 0 | 1
+test/src/analysis/savings.asm:10  $100b  60  rts | optimize | replace previous JSR and this RTS with JMP if stack use permits | 1 | 9
+; Estimated savings: 3 bytes, 11 cycles
+; Only fully costed optimizations. Excludes '?' and immediate checks. Review alternatives before editing.

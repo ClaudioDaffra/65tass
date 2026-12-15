@@ -306,6 +306,17 @@ static void compute(Cval *v, char *buf, bool *pending_prefix, const struct cpu_s
     else snprintf(buf, CYCLES_TEXT_LEN, "%u-%u", min, max);
 }
 
+int cycles_fixed(const struct cpu_s *cpu, unsigned int cod, uint32_t adr,
+                 int ln, uint32_t next, bool never_taken) {
+    Cval v;
+    char text[CYCLES_TEXT_LEN];
+    bool pending = false;
+    compute(&v, text, &pending, cpu, cod, adr, ln, next);
+    if (v.kind == CV_BRANCH && never_taken) return (int)v.nt;
+    if (v.kind != CV_PLAIN || v.min != v.max) return -1;
+    return (int)v.min;
+}
+
 /* --------------------------------------------------------------------------
    .cycles <iterations> ... .endcycles
 

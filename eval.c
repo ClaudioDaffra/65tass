@@ -562,7 +562,7 @@ MUST_CHECK Obj *get_star_value(address_t addr, Obj *val) {
 
 MUST_CHECK Obj *get_star(void) {
     Code *code;
-    if (diagnostics.optimize) cpu_opt_invalidate();
+    if (optimize_active()) cpu_opt_invalidate();
     code = new_code();
     code->addr = star;
     code->typ = val_reference(current_address->l_address_val);

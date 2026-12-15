@@ -155,6 +155,8 @@ struct arguments_s {
     struct source_map_output_s source_map;
     enum memory_target memory;
     uint8_t bank[4]; /* $01 on C64, MAP registers A,X,Y,Z on C65 */
+    struct argpos_s report_pos;
+    const char *opt_report;
 };
 
 struct diagnostics_s {
@@ -199,11 +201,21 @@ struct diagnostics_s {
     bool size_larger;
     bool priority;
     bool memory;
+    bool register_use, suspicious_address, cpu_model;
 };
 
 extern int init_arguments(int *, char ***);
 extern void destroy_arguments(void);
 extern struct arguments_s arguments;
 extern struct diagnostics_s diagnostics, diagnostic_errors;
+
+static inline bool optimize_active(void) {
+    return diagnostics.optimize || arguments.opt_report != NULL;
+}
+
+static inline bool analysis_active(void) {
+    return optimize_active() || diagnostics.register_use
+        || diagnostics.suspicious_address || diagnostics.cpu_model;
+}
 
 #endif

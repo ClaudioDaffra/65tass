@@ -1,0 +1,10 @@
+src/analysis/bad.asm:5:9: warning: register A read before a local write in this code sequence [-Wregister-use]
+         sta $0400               ;@ 8d 00 04 /3
+         ^
+src/analysis/bad.asm:6:9: warning: indirect pointer at $ff crosses the end of the direct page [-Wsuspicious-address]
+src/analysis/bad.asm:6:9: warning: register Y read before a local write in this code sequence [-Wregister-use]
+         lda ($ff),y             ;@ b1 ff /2
+         ^
+src/analysis/bad.asm:7:9: warning: jump or call targets its own operand [-Wsuspicious-address]
+         jmp *+1                 ;@ 4c 06 10 /3
+         ^

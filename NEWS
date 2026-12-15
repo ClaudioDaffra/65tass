@@ -1,4 +1,18 @@
 
+65tass 2026-12-15 (road map phase 7)
+====================================
+
+new	--opt-report=<file> lists optimization and immediate checks with
+	source locations and estimated byte and cycle savings. Use - for
+	stdout. --no-opt-report cancels it. Assembly output is unchanged.
+add	-Wregister-use, -Wsuspicious-address and -Wcpu-model are opt-in
+	checks with JSON and -Werror support. Includes NMOS JAM and
+	uncertain undocumented opcodes, STZ semantics and MAP without EOM.
+fix	Avoid suggesting immediate LAX or NOP on NMOS and replacing the
+	read-modify-write instructions RLA, SLO or SRE with LDA.
+add	test/src/analysis and test/tools/test_analysis.py exercise reports,
+	cycle estimates, diagnostics and unchanged binary output.
+
 65tass 2026-12-15 (road map phase 6)
 ====================================
 

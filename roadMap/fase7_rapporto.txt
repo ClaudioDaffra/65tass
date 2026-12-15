@@ -1,0 +1,154 @@
+65TASS - FASE 7 (REPORT DI OTTIMIZZAZIONE E ANALISI STATICA)
+============================================================
+
+Rapporto del 2026-12-15. Base 65tass 1.60.3243+ dopo la Fase 6.
+
+SINTESI
+-------
+--opt-report=<file> produce un elenco di modifiche da valutare a mano.
+Per ogni riga indica il sorgente, il numero di riga, l'indirizzo CPU,
+l'opcode, l'istruzione, il suggerimento e il possibile risparmio.
+Non modifica il sorgente o le istruzioni generate. Le opzioni di questa
+fase sono disattivate per impostazione predefinita.
+
+
+1. USO DALLA RADICE DEL PROGETTO
+--------------------------------
+  Compilare e generare il report senza scrivere un programma
+
+    make -f makefileLinuxGCC
+    ./65tass --opt-report=report.txt --no-output test/src/analysis/savings.asm
+
+  Leggere il report sul terminale
+
+    ./65tass --opt-report=- --no-output test/src/analysis/savings.asm
+
+  Produrre il PRG insieme al report e alle segnalazioni per l'editor
+
+    ./65tass --opt-report=report.txt -Wregister-use -Wsuspicious-address -Wcpu-model --error-json=diagnosi.json -o demo.prg demo.asm
+
+  --no-opt-report annulla una richiesta precedente. -Woptimize e
+  -Wimmediate attivano i rispettivi avvisi sul terminale. Si puo'
+  richiedere il report anche senza attivare gli avvisi. Gli eventuali
+  avvisi diventati errori con -Werror possono fermare l'assemblaggio
+  prima della scrittura del report e del binario.
+
+
+2. COME LEGGERE IL RISULTATO
+----------------------------
+  Esempio generato in roadMap/fase7_esempio.txt, CPU 6502.
+
+  Riga    PC     Istruzione   Modifica da valutare            Byte  Cicli
+     5  $1001    clc          togliere il secondo clc            1      2
+     7  $1004    ldx #42      usare tax dopo lda #42             1      0
+     8  $1006    lda 12       verificare se si intendeva #12     0      1
+    10  $100b    rts          cambiare jsr + rts in jmp           1      9
+
+  Totale stimato di 3 byte e 11 cicli. La riga 8 resta separata.
+  LDA 12 legge la memoria a $000c. LDA #12 carica la costante 12.
+  Per indicare esplicitamente un indirizzo si puo' usare LDA address(12).
+
+  Prima di togliere il secondo CLC verificare che altri percorsi non
+  entrino proprio li'. Prima di cambiare JSR e RTS controllare che la
+  routine chiamata non dipenda dall'indirizzo di ritorno sullo stack.
+  Il conto sul 6502 e' 6 + 6 - 3 = 9 cicli. Le stime valgono per una
+  esecuzione di ogni caso e non misurano il tempo totale del programma.
+  Il simbolo ? indica che il costo non e' determinato. Le righe con
+  almeno un costo incerto e i controlli immediate non entrano nella somma.
+
+
+3. AVVISI FACOLTATIVI
+---------------------
+  -Wregister-use
+    Prima lettura di A, X, Y o Z prima di una scrittura locale, compresi
+    gli indici. Considera le istruzioni comuni in sequenza. Non conosce
+    i parametri passati dal chiamante e non segue tutti i rami. Il valore
+    potrebbe quindi essere intenzionale. La verifica riparte dopo salti
+    incondizionati, chiamate, ritorni, discontinuita' di indirizzo,
+    cambio di CPU, sezione o file principale.
+
+  -Wsuspicious-address
+    Puntatore indiretto all'ultimo byte della pagina diretta, per esempio
+    LDA ($ff),Y. JMP o JSR assoluto diretto su un byte del proprio
+    operando, per esempio JMP *+1. Un uso deliberato e' possibile.
+
+  -Wcpu-model
+    STZ sul 65CE02, 4510 e 45GS02 scrive Z. Se la sequenza non assegna
+    Z, verificare che non si stia pensando allo STZ del 65C02. Per MAP
+    sul 4510 e 45GS02 controlla la presenza di EOM prima della fine
+    della sequenza. Il prefisso EA del 45GS02 non chiude MAP.
+    Comprende anche i casi NMOS qui sotto.
+
+  Tutti e tre supportano -Wno-..., -Werror=... e --error-json.
+  Per esempio -Werror=cpu-model impedisce la generazione del binario
+  quando scatta uno dei controlli sul modello. Nel report i rischi CPU
+  sono sempre visibili. Per le altre due categorie attivare l'avviso.
+
+
+4. OPCODE NMOS NON DOCUMENTATI
+------------------------------
+  ./65tass --m6502 --opt-report=- --no-output test/src/analysis/nmos.asm
+
+  Risultato in roadMap/fase7_nmos.txt. L'esempio e' solo per assemblaggio.
+  JAM ($02) ferma la CPU NMOS fino al reset. E' noto anche come KIL.
+  In 65tass il mnemonico e' JAM. KIL resta disponibile come etichetta.
+  I byte dentro .byte e .binary sono dati e non vengono decodificati.
+
+  LAX da memoria assegna A e X. Nell'esempio TAX subito dopo LAX puo'
+  risparmiare un byte e due cicli. SAX legge A e X. Sono controllate
+  anche le letture di A di DCP, ISB, RLA, RRA, SLO e SRE.
+  Non viene suggerito LAX immediato in sostituzione di LAX da memoria.
+  RLA, SLO e SRE scrivono anche in memoria, quindi non si propone di
+  sostituirle con LDA. Non si suggerisce la forma immediata di NOP.
+
+  Per JAM, ANE, LAX immediato, SHA, SHS, SHX e SHY non si calcolano
+  risparmi. Per prudenza si trattano cosi' anche LDS e ARR. L'analisi
+  riconosce le codifiche, compresi gli alias come LXA, TAS, LAS e XAA.
+  La tabella locale test/ref/nmos_cycles_cd65.txt e i test della Fase 1
+  verificano la codifica e i tempi di riferimento. Non provano che ogni
+  variante fisica del chip abbia lo stesso comportamento.
+
+
+5. IMPLEMENTAZIONE E LIMITI
+---------------------------
+  analysis.c e analysis.h raccolgono le segnalazioni e il report della
+  passata finale. 64tass.c gestisce il ciclo di vita. instruction.c
+  fornisce opcode e modi di indirizzamento. optimizer.c conserva il
+  modello a bit di opt_bit.c. cycles.c riusa i tempi della Fase 1 con
+  stato separato per non alterare listing o blocchi .cycles.
+  arguments.c, error.c e i relativi header gestiscono opzioni, messaggi,
+  JSON e errori di scrittura. file.c include il report nelle dipendenze.
+  Aggiornati i makefile, NEWS, i tre README, 64tass.1 e test/LEGGIMI.txt.
+
+  Il report segue l'ordine di assemblaggio delle sezioni e ignora
+  .virtual. Non ricostruisce il grafo di esecuzione, gli effetti di
+  codice automodificante, gli accessi hardware o il banking dinamico.
+  Restano i limiti dell'ottimizzatore per 65816, 65EL02, rimappature
+  65DTV02 e istruzioni con prefissi 45GS02. Le proposte non vanno
+  applicate automaticamente, soprattutto nel codice a tempi fissi.
+
+
+6. VERIFICHE SU UBUNTU IN WSL CON GCC
+-------------------------------------
+  make -f makefileLinuxGCC -j2 CC=gcc test
+
+    Assemblaggio e riferimenti dei cicli         84/84
+    Runner                                         4/4
+    Memoria C64 e C65                              6/6
+    Inclusione unica                               9/9
+    Analisi e report                              14/14
+    Totale                                       117/117
+
+  Per ripetere solo i 20 nuovi casi
+
+    bash test/run_tests.sh analysis/
+    python3 -I test/tools/test_analysis.py
+
+  Compilazione pulita con GCC. Nessun avviso con -Wall -Wextra
+  -fsyntax-only sui sorgenti C modificati. Confrontati 69 sorgenti
+  assemblabili col binario della Fase 6, con quello della Fase 7 e con
+  l'analisi attiva. Risultati identici byte per byte.
+  Valgrind non ha rilevato errori o perdite nei due casi di prova
+  test/src/cpu/6502i.asm con listing e test/src/cpu/4510.asm con
+  source map. Nessun programma 65xx eseguito. Nessuna prova hardware,
+  build Windows o esecuzione GitHub Actions remota.
