@@ -1,0 +1,2 @@
+loop    dex
+        bne loop

@@ -550,13 +550,21 @@ Do not write the source map files.
 .SS Other options
 .TP 0.5i
 \fB\-h\fR, \fB\-?\fR, \fB\-\-help\fR
-Show command line options and the quick guide to phases 0 through 8.
+Show command line options and the quick guide to phases 0 through 9.
 .TP 0.5i
 \fB\-\-usage\fR
 Give a short usage message. Prints short help about command line options.
 .TP 0.5i
 \fB\-V\fR, \fB\-\-version\fR
 Print program version.
+.SH "EXTERNAL TOOLS"
+From the source tree, run
+.B python3 tools/vice65.py \-\-help
+for C64 source debugging, PRG reload and CPU history profiling with VICE.
+Run
+.B python3 tools/lsp65.py \-\-help
+for editor support via LSP over standard input and output on Linux/WSL.
+See examples/vice9 and README.txt.
 .SH "EXIT STATUS"
 Normally the exit status is 0 if no error occurred.
 .SH ENVIRONMENT

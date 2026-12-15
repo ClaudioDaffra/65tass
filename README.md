@@ -277,6 +277,49 @@ rebuilds both programs. See README.txt for the dependency file format
 and limitations. Use `./65tass -h` or `./65tass --help` for the quick
 guide to all implemented phases.
 
+## VICE debugger, CPU profiles and editor support
+
+Build `./65tass` first. The two Python tools use the standard library.
+Run these examples from the project root. Try the saved trace without VICE:
+
+    python3 -I tools/vice65.py examples/vice9/main.asm --trace examples/vice9/loop.trace
+
+With VICE 3.10, start a separate local C64 and stop at `done`:
+
+    python3 -I tools/vice65.py examples/vice9/main.asm --launch x64sc \
+        -c "reload start" -c "break done" -c line -c continue -c step -c "profile 8"
+
+From PowerShell in a WSL checkout, use `python.exe` and `--launch x64sc.exe`
+on one line. The debugger can assemble in WSL and talk to Windows VICE.
+Omit the `-c` arguments for an interactive prompt. Use `help` for commands.
+`reload start` writes the PRG into emulated RAM and sets PC to `start`.
+The example runs DEX three times (6 cycles) and BNE three times (8 cycles).
+See [the example sources](examples/vice9) and README.txt for details.
+
+For a Linux/WSL editor with a stdio LSP client, configure this command:
+
+    python3 -I tools/lsp65.py --main examples/vice9/main.asm
+
+Or try the [Neovim configuration](examples/vice9/nvim.lua):
+
+    nvim -u examples/vice9/nvim.lua examples/vice9/main.asm
+
+Open `loop.inc`, place the cursor on the operand in `bne loop` and press
+`gd` for the definition or `gr` for references. Use Ctrl-X Ctrl-O in insert
+mode for completion. Try changing the operand to `missing` before saving.
+The server checks unsaved buffers using `--error-json` and `-a`.
+Use `--raw` for projects assembled without `-a`.
+
+For an editor with a [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/overview)
+client, set the stdio adapter command to:
+
+    python3 -I tools/vice65.py examples/vice9/main.asm --dap --launch x64sc
+
+Send a `launch` request with `entry` set to `start` (the default).
+Set a breakpoint at line 5 and continue. The adapter exposes the current
+CPU frame and registers. For a running local emulator use `--port 6502`
+instead of `--launch x64sc` and send `attach`. This preserves existing RAM.
+
 ## Tests
 
 `test/` holds a regression suite: one source per CPU (all 256 opcodes for the

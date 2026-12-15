@@ -1,4 +1,16 @@
 
+65tass 2026-12-15 (road map phase 9)
+====================================
+
+new	tools/vice65.py connects to the local VICE binary monitor for
+	symbolic breakpoints, registers, source steps and CBM PRG reload.
+	Profile CPU history from VICE 3.10 or replay saved clock/PC traces.
+	Use --dap for editor breakpoints, CPU stepping and registers over stdio.
+new	tools/lsp65.py provides editor navigation, references, completions
+	and JSON diagnostics over stdio on Linux/WSL, including unsaved edits.
+add	examples/vice9 includes assembly, a trace and a Neovim configuration.
+	Updated -h, -? and --help. Added phase 9 tests to makefileLinuxGCC.
+
 65tass 2026-12-15 (road map phase 8)
 ====================================
 

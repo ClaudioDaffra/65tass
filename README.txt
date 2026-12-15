@@ -123,6 +123,7 @@ Table of Contents
       + Assembly listing
       + Floating point conversion tools
       + Other options
+      + VICE and editor tools (65tass)
       + Command line from file
   * Messages
       + Warnings
@@ -5229,12 +5230,80 @@ like the constants in the BASIC ROM.
 Other options
 
 -h, -?, --help
-    Show the command line options and the quick guide to phases 0-8,
+    Show the command line options and the quick guide to phases 0-9,
     including source directives and the regression test command.
 --usage
     Give a short usage message. Prints short help about command line options.
 -V, --version
     Print program version
+
+VICE and editor tools (65tass)
+
+Run these external Python 3 tools from the source tree after building 65tass.
+They use the standard library. Run either tool with --help for its options.
+
+    python3 -I tools/vice65.py examples/vice9/main.asm --launch x64sc
+
+The debugger starts a separate C64 with the binary monitor on localhost.
+Without --launch it connects to an existing local binary monitor (--port
+6502 by default). Attaching interrupts execution. In the debugger enter:
+
+    reload start
+    break done
+    line
+    continue
+    regs
+    step
+    profile 8
+    delete done
+    quit
+
+reload reassembles the source, checks symbols and writes the complete PRG
+payload to emulated RAM. The optional symbol sets PC. Existing symbolic
+breakpoints set by this session follow the new addresses. A build failure
+leaves RAM untouched. There is no reset, bank switch or relocation.
+Use a 16-bit CBM PRG and arrange any necessary CPU setup in your code.
+For an existing demo.prg, supply demo.lbl from --vice-labels -l demo.lbl and
+demo.map from --source-map=demo.map, or use --labels and --map. Run from
+the original assembly directory for relative paths in an existing map.
+
+step executes an instruction, next steps over a call, and line stops on a
+different source line or after 256 steps. Use -c "command" repeatedly to
+script the debugger. --timeout limits socket waits. A timeout does not
+guarantee that an attached emulator stopped. Quit closes a launched instance.
+
+profile reads recent CPU history from VICE 3.10. --save-trace file saves
+decimal clocks and hexadecimal PCs, one pair per line in execution order.
+To replay a trace offline use the matching program and source map:
+
+    python3 -I tools/vice65.py examples/vice9/main.asm --trace examples/vice9/loop.trace
+
+Hits count instructions. Cycles are differences between successive clocks,
+including any stalls. The last sample adds a hit but no timing. The timed
+column counts known intervals. Totals by source line and nearest preceding
+label group the sampled PCs. Labels need not coincide with routine boundaries.
+
+    python3 -I tools/vice65.py examples/vice9/main.asm --dap --launch x64sc
+
+Use this as the stdio command for a Debug Adapter Protocol client. The
+launch request loads the program given on the command line. The entry
+symbol defaults to start and stopOnEntry defaults to true. Use --port
+and attach for an existing monitor without loading RAM. While paused, set
+line breakpoints on emitted code. The adapter exposes a single CPU frame,
+registers, continue, pause, stepIn, next and disconnect. Steps operate on
+machine instructions. Start a new adapter session after changing the build.
+
+    python3 -I tools/lsp65.py --main examples/vice9/main.asm
+
+Use the command as an LSP server over stdio in a Linux/WSL editor. Without
+--main the changed document is the entry point. The server runs 65tass -a
+--no-output with --error-json and --ctags-labels on full document changes.
+--raw omits -a. Use relative includes inside the workspace for unsaved edits.
+The temporary tree links unchanged files. Absolute includes read disk files.
+Open only trusted local projects. Named global symbols support definitions,
+references, completion and symbol lists. References use token spelling and
+can mix identical local names. Anonymous labels and macro expansions have
+no separate index. See examples/vice9/nvim.lua for a client configuration.
 
 Command line from file
 

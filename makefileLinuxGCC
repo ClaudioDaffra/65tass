@@ -239,6 +239,7 @@ test: $(TARGET)
 	python3 -I test/tools/test_includeonce.py
 	python3 -I test/tools/test_analysis.py
 	python3 -I test/tools/test_incremental.py
+	python3 -I test/tools/test_phase9.py
 
 clean:
 	-$(RM) $(OBJS)

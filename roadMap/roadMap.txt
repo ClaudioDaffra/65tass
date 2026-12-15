@@ -405,8 +405,7 @@ STATO (2026-11-25): FATTA. Rapporto in roadMap/fase3_rapporto.txt.
 - Test: test/src/smap, 4 test (macro annidate su tre livelli, include su
   tre livelli, .logical/sezioni/.virtual, 65816); tools/check_srcmap.py
   controlla ogni record contro listing e righe sorgente. Suite 61 verdi.
-- Da fare: prova in VICE delle etichette; formato per un debugger (DAP)
-  nella Fase 9.
+- La Fase 9 usa etichette e source map in VICE e offre un adattatore DAP.
 
 Fase 4 – Test automatici dell’assemblaggio (priorità altissima)
 
@@ -501,6 +500,15 @@ Debug con VICE: breakpoint sui simboli, registri, avanzamento sul sorgente e ric
 Profilazione guidata da emulatore: leggere i dati di esecuzione e metterli in relazione con le righe.
 LSP: navigazione dei simboli, autocompletamento, riferimenti e diagnostica, basato sulla diagnostica JSON della Fase 2.
 
+STATO (2026-12-15): FATTA. Rapporto in roadMap/fase9_rapporto.txt.
+- tools/vice65.py collega il monitor binario locale di VICE alle etichette
+  e alla source map. Ricarica PRG, breakpoint, registri e passi sul sorgente.
+  Profilo dalla cronologia CPU di VICE 3.10 e da tracce salvate.
+  --dap offre breakpoint di riga e registri a un client DAP su stdio.
+- tools/lsp65.py usa stdio, ctags e --error-json con buffer non salvati.
+  Esempi in examples/vice9. Prove in test/tools/test_phase9.py.
+  -h, -? e --help mostrano le fasi 0-9.
+
 Fase 10 – Formati e tipi (priorità media)
 
 Output o65 e rilocazioni (#29): complesso, da fare solo se serve un linker esterno.
@@ -508,6 +516,7 @@ Tipo di dato big-endian (#28), mirroring dei banchi 65816 (#15), colori persiste
 (Fase 0: #31 e' arrivato con la fusione del trunk r3301; per #28 ci
 sono soluzioni con bytes()[::-1] in test/src/dir/bigendian.asm; #15 e' aperto
 e l'autore suggerisce gli scope.)
+
 Fase 11 – Operatori di byte a 32 bit: #<< e #>> (priorità media)
 
 Richiesta dell'utente del 2026-11-18. Estendere a 32 bit la logica lo/hi
@@ -552,6 +561,18 @@ address, code, gap, str, bool), circa 40 righe; poi test e documentazione.
 Prove: interi positivi e negativi, indirizzi, bytes, pf32/pf40, immediati
 fuori misura, shift binari invariati, tutte le CPU.
 
+Fase 12 – Profiler from Oscar64
+
+STATO (2026-12-15): IN SCALETTA. Priorità da definire.
+Studiare il profiler di Oscar64 e la sua opzione -ep, che esegue il
+programma nell'emulatore integrato e ne produce il profilo.
+Riferimento: https://github.com/drmortalwombat/oscar64/blob/main/oscar64.md
+Valutare un comando analogo per i programmi assemblati con 65tass.
+Definire punto di ingresso, condizione di arresto e limite di cicli.
+Riutilizzare simboli, source map e report della Fase 9 dove possibile.
+Prove previste: contare esecuzioni e cicli per routine e riga, confrontare
+un ciclo noto con VICE e segnalare istruzioni non supportate e CPU ferma.
+
 Metodo per ogni fase
 Definire il comportamento atteso e la sintassi.
 Scrivere i casi di test.
@@ -560,4 +581,4 @@ Verificare su tutte le CPU supportate.
 Documentare sintassi, limiti e opzioni.
 Ordine riassuntivo
 
-Fase 0 → 1 (cicli) → 2 (JSON) → 3 (source map) → 4 (test) → 5 (memoria) → 6 (include once) → 7 → 8 → 9 → 10 → 11 (operatori << >>).
+Fase 0 → 1 (cicli) → 2 (JSON) → 3 (source map) → 4 (test) → 5 (memoria) → 6 (include once) → 7 → 8 → 9 (VICE ed editor) → 10 → 11 (operatori << >>) → 12 (Profiler from Oscar64).

@@ -1,4 +1,4 @@
-65TASS - SUITE DI TEST (Fasi 0-8 della road map)
+65TASS - SUITE DI TEST (Fasi 0-9 della road map)
 ===============================================
 
 Controlla byte, dimensioni, collocazioni, listing e messaggi. Confronta
@@ -22,7 +22,8 @@ COME SI USA (dalla radice del progetto, anche in WSL)
   bash test/run_tests.sh analysis/      i sei esempi della Fase 7
   python3 -I test/tools/test_analysis.py  stime, avvisi e binari invariati
   python3 -I test/tools/test_incremental.py  build incrementale, Make e help
-  ./65tass -h                          guida rapida alle fasi 0-8
+  python3 -I test/tools/test_phase9.py  debugger, profilo CPU, server LSP
+  ./65tass -h                          guida rapida alle fasi 0-9
   bash test/run_tests.sh --keep         conserva gli output (cartella in $TMPDIR)
   bash test/run_tests.sh --asm <file>   prova un altro assemblatore
   bash test/run_tests.sh --update       riscrive gli attesi: SOLO dopo aver
@@ -240,8 +241,37 @@ BUILD INCREMENTALE (FASE 8)
   Altre prove coprono include annidati, file binari, ordine di -I,
   opzioni, file @, eseguibile, output multipli, regole danneggiate,
   nomi con spazi, # e $, errori e flussi. Verifica anche che -h, -?
-  e --help coincidano e mostrino tutte le fasi dalla 0 alla 8.
+  e --help coincidano e mostrino tutte le fasi dalla 0 alla 9.
   Il target test del makefileLinuxGCC esegue queste prove con GNU Make.
+
+VICE ED EDITOR (FASE 9)
+  make -f makefileLinuxGCC test include le prove della Fase 9.
+  Per ripetere solo queste prove dopo la compilazione
+
+    python3 -I test/tools/test_phase9.py -v
+
+  Il debugger usa un PRG reale ed esamina i messaggi di un monitor
+  simulato, compreso JAM. I test LSP scambiano messaggi su stdin/stdout
+  con il server e verificano la diagnostica prodotta da ./65tass.
+  Il test con un file incluso controlla anche le modifiche non salvate.
+  La suite automatica funziona senza VICE e senza un editor installato.
+
+  Esempio ripetibile senza emulatore
+
+    python3 -I tools/vice65.py examples/vice9/main.asm --trace examples/vice9/loop.trace
+
+  Prova facoltativa con VICE 3.10 da PowerShell nella radice WSL
+  del progetto, con x64sc.exe nel PATH (tutto su una riga)
+
+    python.exe -I tools/vice65.py examples/vice9/main.asm --launch x64sc.exe -c "reload start" -c "break done" -c line -c continue -c regs -c step -c "profile 8"
+
+  Controllare $1005 con X=$00, poi $1006. Attesi 8 istruzioni, 16 cicli
+  misurati, di cui 6 su DEX e 8 su BNE. L'ultimo NOP non ha un campione
+  successivo. Su Linux con VICE locale usare python3 e x64sc.
+  Configurazione di esempio per Neovim in examples/vice9/nvim.lua.
+  Prova facoltativa del protocollo DAP con un'istanza separata di VICE
+
+    python.exe -I test/tools/vice_live.py x64sc.exe
 
 PROVE DEL RUNNER E INTEGRAZIONE CONTINUA
   python3 -I test/tools/test_runner.py
@@ -272,4 +302,6 @@ NOTE
     attesi di testo e disattiva la conversione per i file .bin.
   - Rapporti: roadMap/fase0_rapporto.txt, roadMap/fase1_rapporto.txt,
     roadMap/fase2_rapporto.txt, roadMap/fase3_rapporto.txt,
-    roadMap/fase4_rapporto.txt, roadMap/fase5_rapporto.txt.
+    roadMap/fase4_rapporto.txt, roadMap/fase5_rapporto.txt,
+    roadMap/fase6_rapporto.txt, roadMap/fase7_rapporto.txt,
+    roadMap/fase8_rapporto.txt, roadMap/fase9_rapporto.txt.

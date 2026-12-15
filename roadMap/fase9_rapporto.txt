@@ -1,0 +1,156 @@
+65TASS - FASE 9 (INTEGRAZIONE CON VICE ED EDITOR)
+================================================
+
+Rapporto del 2026-12-15. Base 65tass 1.60.3243+ dopo la Fase 8.
+
+SINTESI
+-------
+Due strumenti esterni Python 3, senza pacchetti aggiuntivi. Il debugger
+legge le etichette VICE e la source map della Fase 3. Il server LSP usa
+ctags e la diagnostica JSON della Fase 2. In arguments.c cambia la guida
+di -h, -? e --help. Le regole di assemblaggio restano quelle esistenti.
+
+1. DEBUG CON VICE
+-----------------
+Compilare in Ubuntu/WSL dalla radice con make -f makefileLinuxGCC.
+Da PowerShell, nella stessa cartella, con x64sc.exe nel PATH
+
+  python.exe -I tools/vice65.py examples/vice9/main.asm --launch x64sc.exe
+
+Da Linux con VICE locale usare python3 e --launch x64sc. Da Windows
+nella cartella di Ubuntu il debugger compila con il 65tass di WSL.
+--launch avvia un processo separato sul solo indirizzo 127.0.0.1 e lo
+chiude a fine sessione. Senza --launch si collega a un monitor binario
+locale esistente (--port 6502). Il collegamento interrompe l'esecuzione.
+Usare una macchina di prova. Per una partenza lenta usare --timeout 35.
+
+Al prompt vice65> provare
+
+  reload start
+  break done
+  line
+  next
+  continue
+  regs
+  step
+  profile 8
+  delete done
+  quit
+
+reload ricompila, legge PRG, etichette e mappa e risolve i breakpoint
+prima di scrivere la RAM emulata. Con start imposta anche il PC.
+Una compilazione fallita lascia la RAM invariata. Il trasferimento via
+rete non e' atomico. Il PRG e' contiguo a 16 bit, compresi i riempimenti.
+Nessun reset, cambio di banco o trasferimento automatico per .logical.
+Il codice deve predisporre l'ambiente di esecuzione che gli serve.
+
+break e delete accettano il nome di un simbolo o un indirizzo come $1005.
+step avanza di una istruzione, next supera una chiamata, line cerca la
+riga successiva con un limite di 256 istruzioni. Con -c si possono
+ripetere i comandi su una riga di shell. In caso di timeout durante
+continue un emulatore esterno potrebbe continuare a girare.
+
+Per una build gia' pronta, dalla cartella in cui e' stata assemblata
+
+  ./65tass --cbm-prg --vice-labels -l demo.lbl --source-map=demo.map -o demo.prg examples/vice9/main.asm
+  python3 -I tools/vice65.py demo.prg --trace examples/vice9/loop.trace
+
+Con un PRG reload rilegge i tre file. Per nomi diversi usare --labels e
+--map del debugger. Il file .map richiesto e' quello di --source-map.
+
+2. PROFILO CPU
+--------------
+profile 8 legge gli ultimi otto campioni della cronologia CPU di VICE
+3.10. Con --save-trace file salva una coppia per riga, clock decimale e
+PC esadecimale. Per ripetere l'analisi senza VICE, con la stessa build
+
+  python3 -I tools/vice65.py examples/vice9/main.asm --trace examples/vice9/loop.trace
+
+Risultato osservato con VICE 3.10 e riprodotto dalla traccia
+
+  PC      istruzione   esecuzioni    cicli    sorgente
+  $1000   LDX #3           1           2      main.asm:3
+  $1002   DEX              3           6      loop.inc:1
+  $1003   BNE loop         3           8      loop.inc:2
+  $1005   NOP              1           ?      main.asm:5
+
+Il ciclo loop ha impiegato 14 dei 16 cicli misurati. Ogni intervallo
+e' la differenza fra due clock consecutivi, comprese eventuali attese.
+L'ultimo campione conta nelle esecuzioni ma manca il clock di fine.
+Il report riepiloga anche per riga e per etichetta precedente piu'
+vicina. Sono gruppi di indirizzi, senza ricostruzione delle chiamate.
+La cronologia e' limitata e puo' includere codice esterno al programma.
+JAM viene segnalato se VICE invia l'evento. Nessun KIL/JAM e' stato
+eseguito sull'emulatore per queste prove.
+
+3. EDITOR
+---------
+Comando del server LSP per client locale Linux o WSL, trasporto stdio
+
+  python3 -I tools/lsp65.py --main examples/vice9/main.asm
+
+Senza --main viene controllato il documento modificato. Per sorgenti
+Unicode il server passa -a a 65tass. Con --raw usa la modalita' normale
+dell'assemblatore. Nel debugger indicare -a se il progetto lo richiede.
+Usare --cpu, -I, -D e per LSP anche -W secondo la configurazione.
+
+Ad ogni modifica completa il server lavora in una cartella temporanea.
+Scrive i buffer aperti e collega i file invariati. Usare progetti locali
+fidati e include relativi dentro la radice dell'editor. Include assoluti
+o esterni leggono la versione su disco. --no-output evita la creazione
+del PRG. Le posizioni LSP sono in unita' UTF-16, a partire da zero.
+Il server rimuove i messaggi superati e conserva il contesto di inclusione.
+
+Definizioni, riferimenti, completamento e ricerca dei simboli globali.
+Le etichette provengono da ctags, con analisi del testo in presenza di
+errori. I riferimenti si basano sul nome. Omonimi locali, etichette
+anonime e singole espansioni di macro non sono distinti completamente.
+Il completamento delle istruzioni comprende il repertorio base 6502.
+
+Configurazione di esempio, da eseguire nella radice con Neovim
+
+  nvim -u examples/vice9/nvim.lua examples/vice9/main.asm
+
+Aprire loop.inc, posizionarsi su loop in BNE e usare gd o gr.
+Ctrl-X Ctrl-O in inserimento richiama il completamento.
+
+Comando per un client DAP su stdio, esempio Windows
+
+  python.exe -I tools/vice65.py examples/vice9/main.asm --dap --launch x64sc.exe
+
+Con launch il simbolo entry predefinito e' start e stopOnEntry e' vero.
+Con attach e --port al posto di --launch la RAM resta quella di VICE.
+Impostare i breakpoint a macchina ferma, su righe che emettono codice.
+Sono disponibili un frame CPU, registri, stepIn, next, continue, pause
+e disconnect. Per cambiare build in DAP aprire una nuova sessione.
+
+4. VERIFICHE
+------------
+  make -f makefileLinuxGCC -j4 CC=gcc test
+  python3 -I test/tools/test_phase9.py -v
+  python.exe -I test/tools/vice_live.py x64sc.exe
+
+La suite automatica usa il vero assemblatore, messaggi binari simulati
+per VICE e un client LSP su stdio. L'ultima prova e' facoltativa e usa
+un vero VICE. Il client grafico Neovim non e' presente in questo ambiente.
+
+Build pulita Ubuntu/WSL con GCC, 142 prove superate e 0 fallite.
+84 di assemblaggio, 4 del runner, 6 di memoria, 9 di includeonce,
+14 di analisi, 13 incrementali e 12 della Fase 9. Verificata anche
+l'uguaglianza di -h, -? e --help e la guida alle fasi 0-9.
+
+Test DAP separato superato con x64sc.exe 3.10 e Python su Windows.
+Verificati avvio, breakpoint su main.asm:5, riga senza codice rifiutata,
+passo dentro loop.inc, registri, ripresa, pausa e chiusura. Durante la
+compilazione lo stdin di WSL e' separato dal canale di controllo DAP.
+
+Prova interattiva riprodotta con comandi -c in VICE 3.10 su Windows.
+Stop a $1005 con X=$00, passo a $1006. Salvando la traccia e rileggendola
+si ottiene lo stesso report. In una copia temporanea, spostando l'origine
+da $1000 a $1100 e ricaricando, done si e' fermato a $1105.
+
+Riferimenti
+  https://vice-emu.sourceforge.io/vice_13.html
+  https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/
+  https://microsoft.github.io/debug-adapter-protocol/specification
+  https://neovim.io/doc/user/lsp/

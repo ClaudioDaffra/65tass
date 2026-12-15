@@ -230,6 +230,7 @@ difficult to get everything <q>right</q> first time.</b>
   <li><a href="#commandline-assembly">Assembly listing</a></li>
   <li><a href="#commandline-float">Floating point conversion tools</a></li>
   <li><a href="#commandline-other">Other options</a></li>
+  <li><a href="#vice-editor">VICE and editor tools (65tass)</a></li>
   <li><a href="#commandline-file">Command line from file</a></li>
  </ul></li>
  <li><a href="#messages">Messages</a>
@@ -5978,7 +5979,7 @@ mantissa big-endian).</dd>
 
 <dl class="dir">
 <dt><b>-h</b>, <b>-?</b>, <b>--help</b><a name="o_help" href="#o_help"></a>
-<dd>Show the command line options and the quick guide to phases 0-8,
+<dd>Show the command line options and the quick guide to phases 0-9,
 including source directives and the regression test command.</dd>
 
 <dt><b>--usage</b><a name="o_usage" href="#o_usage"></a>
@@ -5987,6 +5988,78 @@ including source directives and the regression test command.</dd>
 <dt><b>-V</b><a name="o_V"></a>, <b>--version</b><a name="o_version" href="#o_version"></a>
 <dd>Print program version</dd>
 </dl>
+
+<h3>VICE and editor tools (65tass)<a name="vice-editor" href="#vice-editor"></a></h3>
+
+<p>Build 65tass and run the external Python 3 tools from the project root.
+Both use the standard library and provide <code>--help</code>.</p>
+
+<pre>python3 -I tools/vice65.py examples/vice9/main.asm --launch x64sc</pre>
+
+<p>This starts a separate C64 with the
+<a href="https://vice-emu.sourceforge.io/vice_13.html">VICE binary monitor</a>.
+Omit <code>--launch</code> to attach to an existing local monitor (default
+port 6502). Attaching interrupts execution. Enter these commands or pass each
+with <code>-c "command"</code>.</p>
+
+<pre>reload start
+break done
+line
+continue
+regs
+step
+profile 8
+delete done
+quit</pre>
+
+<p><code>reload</code> reassembles the source, checks symbols, writes the
+entire 16-bit CBM PRG payload to emulated RAM and optionally sets PC.
+Session breakpoints follow their symbols. Assembly errors leave RAM intact.
+There is no reset, bank switch or relocation. For an existing PRG supply
+a matching <code>.lbl</code> from <code>--vice-labels</code> and a
+<code>.map</code> from <code>--source-map</code>. Run from the original
+assembly directory or use absolute source paths.</p>
+
+<p><code>step</code> executes one instruction, <code>next</code> steps over a
+call and <code>line</code> advances until the source line changes or 256
+steps have run. A socket timeout can leave an attached emulator running.
+Quitting closes a launched instance.</p>
+
+<p><code>profile</code> reads recent CPU history in VICE 3.10.
+<code>--save-trace file</code> records decimal clocks and hexadecimal PCs.
+Replay the trace with the same build. This works without an emulator.</p>
+
+<pre>python3 -I tools/vice65.py examples/vice9/main.asm --trace examples/vice9/loop.trace</pre>
+
+<p>Hits count instructions. Adjacent clock differences include stalls.
+The last hit has no end clock. The timed column counts measured intervals.
+Totals by source line and nearest preceding label describe the sample.
+Labels need not coincide with routine boundaries.</p>
+
+<pre>python3 -I tools/vice65.py examples/vice9/main.asm --dap --launch x64sc</pre>
+
+<p>Use this stdio command for a
+<a href="https://microsoft.github.io/debug-adapter-protocol/overview">Debug Adapter Protocol</a>
+client. The launch request loads the program specified on the command line.
+The entry symbol defaults to <code>start</code> and stopOnEntry defaults to
+true. Use <code>--port</code> and attach to preserve RAM. Set line breakpoints
+while paused. The adapter exposes the current CPU frame, registers, continue,
+pause, stepIn, next and disconnect. Steps operate on machine instructions.
+Start a new session after changing the build.</p>
+
+<pre>python3 -I tools/lsp65.py --main examples/vice9/main.asm</pre>
+
+<p>Configure this command as an
+<a href="https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/">LSP</a>
+server over stdio in a Linux/WSL editor. Without <code>--main</code> the
+changed file is the entry point. Each full change runs 65tass with
+<code>-a --no-output --error-json</code> and <code>--ctags-labels</code>.
+Use <code>--raw</code> to omit <code>-a</code>. Use relative includes in a
+trusted workspace for unsaved changes. Unchanged files are linked into a
+temporary tree. Absolute includes read files on disk. Navigation, references,
+symbol lists and completion target named global symbols. Matching by token
+can mix local names. Anonymous labels and expanded macros have no separate
+index. See <code>examples/vice9/nvim.lua</code> for a client example.</p>
 
 <h3>Command line from file<a name="commandline-file" href="#commandline-file"></a></h3>
 
